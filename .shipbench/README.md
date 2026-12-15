@@ -1,3 +1,5 @@
+<!-- shipbench-scaffold 0.11.0: keep this line. It records the ShipBench version that wrote this file, so an upgrade can tell your edits from template changes. See https://shipbench.dev/docs/upgrading/ -->
+
 # shipbench — ShipBench Project Board
 
 This directory contains the ShipBench project board for **shipbench**. Everything lives in Git alongside your code — no external service required.

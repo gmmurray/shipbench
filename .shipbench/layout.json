@@ -1,7 +1,5 @@
 {
-  "todo": [
-    "stamp-this-repo-s-scaffolded-files-once-0-11-0-is-published"
-  ],
+  "todo": [],
   "backlog": [
     "spike-explore-a-local-workbench-across-shipbench-repositories",
     "spike-make-project-reasoning-and-implementation-reviewable-through-git-history",
@@ -13,5 +11,7 @@
     "create-several-dependent-tasks-from-one-file-in-a-single-validated-write"
   ],
   "in-progress": [],
-  "review": []
+  "review": [
+    "stamp-this-repo-s-scaffolded-files-once-0-11-0-is-published"
+  ]
 }

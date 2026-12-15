@@ -1,3 +1,5 @@
+<!-- shipbench-scaffold 0.11.0: keep this line. It records the ShipBench version that wrote this file, so an upgrade can tell your edits from template changes. See https://shipbench.dev/docs/upgrading/ -->
+
 # shipbench — ShipBench Agent Instructions
 
 This file describes how to interact with the ShipBench task board for **shipbench**.
@@ -95,8 +97,8 @@ JSON from `task list` and `task search` also carries an `unreadable` array, whic
 Narrow the candidate set without loading every description:
 
 ```bash
-shipbench task list --available --tag docs --json
-shipbench task list --available --tag docs,site --assignee agent --json
+shipbench task list --available --tag backend --json
+shipbench task list --available --tag backend,auth --assignee agent --json
 ```
 
 `--tag` accepts comma-separated values or repeated flags and uses AND semantics. `--exclude-tag` takes the same form and drops a task carrying any of the listed tags, so `--available --exclude-tag plan` leaves out tasks that are not work items. `--status`, `--assignee`, and `--priority` take the same comma-separated or repeated form but match a task whose value is any of the ones listed; `--limit` caps the count. A `--status` or `--priority` value that is not configured is an error naming the valid set, not a silently empty result. Use `--status` when the project's actionable column differs from its configured default. `shipbench task search` takes the same filters — including `--available` / `--blocked` — so "ready work that mentions X" is one query rather than a search plus a hand filter.
@@ -113,7 +115,7 @@ Use the other discovery commands when the task needs more context:
 
 - **Diagnose blocked work**: `shipbench task list --blocked --json`
 - **Search titles, tags, and descriptions**: `shipbench task search "<query>" --json`
-- **Search only ready work that mentions a term**: `shipbench task search "<query>" --available --tag docs --json`
+- **Search only ready work that mentions a term**: `shipbench task search "<query>" --available --tag backend --json`
 - **Load complete matching descriptions**: `shipbench task search "<query>" --json --include-body`
 - **Search live and archived tasks**: `shipbench task search "<query>" --all --json`
 - **Inspect the dependency DAG**: `shipbench task graph --json` (add `--archived` to resolve archived nodes)
@@ -198,7 +200,7 @@ Commands work from any subdirectory of the board: the CLI uses the nearest `.shi
 - **List available tasks**: `shipbench task list --available --json`
 - **List blocked tasks**: `shipbench task list --blocked --json`
 - **List flagged tasks**: `shipbench task list --flagged --json`
-- **Filter by tags**: `shipbench task list --available --tag docs,site --json` (`--exclude-tag` leaves out tasks carrying any listed tag)
+- **Filter by tags**: `shipbench task list --available --tag backend,auth --json` (`--exclude-tag` leaves out tasks carrying any listed tag)
 - **Read one task**: `shipbench task get <slug>`
 - **Search tasks**: `shipbench task search "<query>" --json`
 - **Inspect dependencies**: `shipbench task graph --json`
