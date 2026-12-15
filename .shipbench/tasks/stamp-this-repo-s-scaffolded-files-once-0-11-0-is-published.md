@@ -1,6 +1,6 @@
 ---
 title: Stamp this repo's scaffolded files once 0.11.0 is published
-status: review
+status: done
 priority: medium
 tags:
   - convention
@@ -8,7 +8,7 @@ tags:
 related:
   - document-updating-scaffolded-files-after-a-shipbench-upgrade
 created: '2026-11-23T23:39:56.031Z'
-updated: '2026-12-15T23:14:47.644Z'
+updated: '2026-12-15T23:18:02.002Z'
 ---
 
 ## Goal
