@@ -2,7 +2,7 @@
 title: >-
   Keep the scaffolded AGENTS.md accurate after config edits and skip the welcome
   task
-status: backlog
+status: todo
 priority: medium
 tags:
   - convention
@@ -12,7 +12,7 @@ related:
   - updating-shipbench-init-with-new-versions
   - exclude-tasks-by-tag-in-task-list-and-search
 created: '2026-12-15T22:59:51.805Z'
-updated: '2026-12-15T22:59:51.805Z'
+updated: '2026-12-15T23:18:26.313Z'
 ---
 
 ## Goal

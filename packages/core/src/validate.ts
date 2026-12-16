@@ -168,7 +168,7 @@ function dependencyList(task: Task): string[] {
  * left to the read warning. Each loop is the shortest one through the group's
  * alphabetically first slug, which is enough to see which link to remove.
  */
-function dependencyCycles(tasks: readonly Task[]): string[][] {
+export function dependencyCycles(tasks: readonly Task[]): string[][] {
   const edges = new Map<string, string[]>();
   for (const task of tasks) edges.set(task.slug, []);
   for (const task of tasks) {

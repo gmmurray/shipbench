@@ -61,7 +61,8 @@ resulting task on stdout, in the same shape as
 [`shipbench task get`](#shipbench-task-get), instead of a confirmation on
 stderr. That lets a script or agent confirm a write without a second read.
 `task archive --done` prints an array of the archived tasks, empty when none
-qualified, and `task delete` prints `{ "slug": "<slug>", "deleted": true }`.
+qualified, `task batch` prints the tasks it created with the slug each key
+became, and `task delete` prints `{ "slug": "<slug>", "deleted": true }`.
 `task get` prints JSON with or without the flag.
 
 ## Command reference
@@ -122,6 +123,83 @@ character in a quoted argument and in a pipe alike.
 ```bash
 shipbench task create "Build API" --body-file plan.md
 shipbench task create "Build API" --body "Cursor pagination, no offsets."
+```
+
+### `shipbench task batch`
+
+```bash no-copy
+shipbench task batch --file <path> [--dry-run]
+```
+
+Creates several tasks from one Markdown file in a single validated write. Use
+it to turn a plan into tasks that depend on each other, without a separate
+`task create` and description file for each one.
+
+| Flag | Purpose |
+| --- | --- |
+| `-f, --file <path>` | Read the tasks from a UTF-8 file; `-` reads stdin. |
+| `--dry-run` | Check the file and report the slugs it would create, writing nothing. |
+
+The file holds one or more tasks, each written the way a task file is: a
+frontmatter block between `---` lines, then its description.
+
+```markdown
+---
+key: schema
+title: Define the schema
+priority: high
+---
+Tables for users and sessions.
+
+---
+key: api
+title: Build the API
+depends_on: [schema]
+---
+Cursor pagination, no offsets.
+
+---
+title: Write the API docs
+depends_on: [api]
+related: [choose-database]
+---
+```
+
+Each entry takes `title` (required), `status`, `priority`, `assignee`, `tags`,
+`depends_on`, `related`, `flag`, and `key`. `created` and `updated` are set for
+you, and any other field is rejected.
+
+**Keys.** A task's slug isn't known until it's created, because a title that
+collides gets a numeric suffix. Give an entry a `key`, and `depends_on` and
+`related` in other entries can name it; it resolves to the slug the task was
+created as. They can also name an existing task's slug. A key may not match an
+existing slug, so a reference always means one thing. Keys are never written to
+the task files.
+
+**All or nothing.** Every entry is checked before anything is written: field
+values, references, and any dependency cycle the new tasks would form with each
+other or the existing board. One problem rejects the whole file, and the error
+lists every problem with its entry and line, so one run finds all of them.
+
+```text no-copy
+Nothing was created: the batch has 1 problem.
+  Entry 3 (line 15): Unknown dependency "aip" — no key in this batch or live task matches it.
+```
+
+**Descriptions.** A `---` line outside a code fence starts the next task, so
+write a thematic break in a description as `***`. Prefer a file over `-` for
+the same reason as [`--body-file`](#shipbench-task-create): ShipBench reads the
+file as UTF-8, so the text never passes through the shell's encoding.
+
+With `--json`, the command prints the created tasks in the
+[`task get`](#shipbench-task-get) shape, and maps each key to its slug:
+
+```json no-copy
+{
+  "dry_run": false,
+  "keys": { "schema": "define-the-schema", "api": "build-the-api" },
+  "tasks": [{ "slug": "define-the-schema", "status": "todo", "...": "..." }]
+}
 ```
 
 ### `shipbench task edit`

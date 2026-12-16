@@ -27,6 +27,8 @@ export interface CommandContext {
   requireBoard: () => Promise<void>;
   /** Loads the config, reporting its warnings, or says there is no board. */
   loadConfig: () => Promise<ShipbenchConfig>;
+  /** Reads a file option's path as UTF-8, or stdin for "-", naming `flag` if it cannot. */
+  readInput: (path: string, flag: string) => Promise<string>;
   /** Resolves `--body` / `--body-file` to the description, or undefined when neither was passed. */
   resolveBody: (raw: BodyOptions) => Promise<string | undefined>;
   printTask: (task: Task) => void;

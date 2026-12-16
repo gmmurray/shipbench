@@ -43,9 +43,9 @@ export interface CliOptions {
   out?: (line: string) => void;
   /** Where errors go. Defaults to console.error. */
   err?: (line: string) => void;
-  /** Reads a `--body-file` path as UTF-8. Defaults to node:fs/promises. */
+  /** Reads a `--body-file` or `--file` path as UTF-8. Defaults to node:fs/promises. */
   readTextFile?: (path: string) => Promise<string>;
-  /** Reads stdin for `--body-file -`. Defaults to consuming process.stdin. */
+  /** Reads stdin for a file option given `-`. Defaults to consuming process.stdin. */
   readStdin?: () => Promise<string>;
   /** Whether stdout is an interactive terminal. Defaults to process.stdout.isTTY. */
   isInteractive?: boolean;
@@ -105,19 +105,23 @@ export function createCli(opts: CliOptions): Command {
     opts.readTextFile ?? ((path: string) => readFile(path, 'utf8'));
   const readStdin = opts.readStdin ?? readProcessStdin;
 
-  const resolveBody = async (raw: BodyOptions): Promise<string | undefined> => {
-    if (raw.bodyFile === undefined) return raw.body;
-    if (raw.bodyFile === '-') return readStdin();
+  const readInput = async (path: string, flag: string): Promise<string> => {
+    if (path === '-') return readStdin();
     try {
-      return await readTextFile(raw.bodyFile);
+      return await readTextFile(path);
     } catch (error) {
       throw new Error(
-        `Cannot read --body-file "${raw.bodyFile}": ${
+        `Cannot read ${flag} "${path}": ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
     }
   };
+
+  const resolveBody = async (raw: BodyOptions): Promise<string | undefined> =>
+    raw.bodyFile === undefined
+      ? raw.body
+      : readInput(raw.bodyFile, '--body-file');
 
   const printTask = (task: Task) =>
     data(JSON.stringify(taskJson(task), null, 2));
@@ -143,6 +147,7 @@ export function createCli(opts: CliOptions): Command {
   // a directory without a board of its own never lands somewhere unannounced.
   const writingCommands = new Set([
     'task create',
+    'task batch',
     'task edit',
     'task comment',
     'task comment edit',
@@ -182,6 +187,7 @@ export function createCli(opts: CliOptions): Command {
     missingBoardMessage,
     requireBoard,
     loadConfig: loadCliConfig,
+    readInput,
     resolveBody,
     printTask,
   };

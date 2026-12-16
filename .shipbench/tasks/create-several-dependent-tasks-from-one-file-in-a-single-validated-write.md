@@ -1,13 +1,13 @@
 ---
 title: Create several dependent tasks from one file in a single validated write
-status: backlog
+status: done
 priority: low
 tags:
   - cli
   - core
   - dx
 created: '2026-12-15T22:59:51.899Z'
-updated: '2026-12-15T22:59:51.899Z'
+updated: '2026-12-16T14:50:59.024Z'
 ---
 
 ## Goal
@@ -35,3 +35,17 @@ This is the first report of the problem. Keep it in backlog until it comes up ag
 - Local-key references resolve to the created slugs, including when a slug collides.
 - The scaffolded AGENTS.md, this board's copy, and the CLI reference document it.
 - A changeset: `shipbench` minor, plus `@shipbench/core` minor if core gains the function.
+
+## Task Updates
+
+### 2026-12-15T23:27:13.529Z
+Shipped as `shipbench task batch --file <path>` with `--dry-run` and `--json`, backed by `createTasks` / `parseTaskBatch` / `TaskBatchError` in core. How each open question was settled:
+
+- **Format: Markdown with several frontmatter blocks.** Each entry is written the way a task file is, so a person or agent who can write one task file can write a batch, and descriptions need no escaping. YAML and JSON were set aside because they need block scalars or escaped newlines for multi-line Markdown. The cost is that a `---` line outside a code fence always starts the next task, so a description has to write a thematic break as `***`. The parse error says so when that is the likely cause.
+- **References: an optional `key:` per entry.** `depends_on` and `related` try a key first, then an existing slug. A key that equals any live or archived slug is rejected, so the two can't be confused and no sigil is needed. Keys are never written to task files.
+- **All-or-nothing.** Every entry is validated before any write: fields, references, duplicate keys, and every dependency cycle that includes a new task (Tarjan's from `validate`, not only the two-hop check `createTask` does). A cycle the board already had is ignored. All problems are reported at once, by entry, key, and file line. Unknown fields are rejected (catches `depends-on`). An archived dependency gets its own message, since it already counts as finished.
+- **Partial writes.** Task files go to `adapter.writeFiles` in one call. `FsAdapter` writes them one at a time, so core can't promise atomicity. If that call throws, `createTasks` removes whichever new files exist (they didn't exist before the batch) and rethrows. `layout.json` is written after, and a missing layout entry is a valid state.
+- **Stdin.** `--file -` works, for consistency with `--body-file -`. The help text and docs steer to a file because of the PowerShell 5.1 encoding problem.
+- **Command name.** `task batch` rather than `task create --from`. `create` takes a required title and prints one task, so overloading it would have muddied both its arguments and its `--json` shape.
+
+Docs: scaffold template + this board's AGENTS.md (Operations list), site CLI reference (new section + JSON output note), spec CLI list. Changesets: `shipbench` minor and `@shipbench/core` minor, one per audience.

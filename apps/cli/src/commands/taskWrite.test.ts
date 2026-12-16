@@ -956,3 +956,112 @@ describe('shipbench task comment', () => {
     ).not.toContain('## Task Updates');
   });
 });
+
+describe('shipbench task batch', () => {
+  const plan = [
+    '---',
+    'key: schema',
+    'title: Define the schema',
+    'priority: high',
+    '---',
+    'Tables for users.',
+    '',
+    '---',
+    'title: Build the API',
+    'depends_on: [schema]',
+    '---',
+    'Uses the schema — naïve café.',
+    '',
+  ].join('\n');
+
+  async function batchHarness(files: Record<string, string>) {
+    const h = harness(undefined, {
+      readTextFile: async path => {
+        const content = files[path];
+        if (content === undefined) throw new Error(`ENOENT: ${path}`);
+        return content;
+      },
+      readStdin: async () => files['-'] ?? '',
+    });
+    await h.run('init');
+    h.adapter.files.delete('.shipbench/tasks/welcome-to-shipbench.md');
+    h.stdout.length = 0;
+    h.stderr.length = 0;
+    return h;
+  }
+
+  it('creates every task and lists the slugs with their keys', async () => {
+    const h = await batchHarness({ 'plan.md': plan });
+    await h.run('task', 'batch', '--file', 'plan.md');
+
+    expect(h.stdout).toEqual([]);
+    expect(h.stderr).toEqual([
+      'Created 2 tasks:',
+      '  define-the-schema  (key: schema)',
+      '  build-the-api',
+    ]);
+    const api = matter(
+      h.adapter.files.get('.shipbench/tasks/build-the-api.md')!,
+    );
+    expect(api.data.depends_on).toEqual(['define-the-schema']);
+    expect(api.content.trim()).toBe('Uses the schema — naïve café.');
+  });
+
+  it('prints the keys and created tasks as JSON', async () => {
+    const h = await batchHarness({ '-': plan });
+    await h.run('task', 'batch', '--file', '-', '--json');
+
+    expect(h.stderr).toEqual([]);
+    const payload = JSON.parse(h.stdout.join('\n'));
+    expect(payload.dry_run).toBe(false);
+    expect(payload.keys).toEqual({ schema: 'define-the-schema' });
+    expect(payload.tasks.map((t: { slug: string }) => t.slug)).toEqual([
+      'define-the-schema',
+      'build-the-api',
+    ]);
+    expect(Object.keys(payload.tasks[0])).toEqual([
+      'slug',
+      'status',
+      'frontmatter',
+      'body',
+      'comments',
+    ]);
+  });
+
+  it('writes nothing on --dry-run', async () => {
+    const h = await batchHarness({ 'plan.md': plan });
+    const before = new Map(h.adapter.files);
+    await h.run('task', 'batch', '--file', 'plan.md', '--dry-run');
+
+    expect(h.adapter.files).toEqual(before);
+    expect(h.stderr[0]).toBe(
+      'Would create 2 tasks (dry run, nothing written):',
+    );
+  });
+
+  it('rejects the whole file when one entry is invalid', async () => {
+    const h = await batchHarness({
+      'plan.md': `${plan}\n---\ntitle: Ship it\ndepends_on: [shema]\n---\n`,
+    });
+    const before = new Map(h.adapter.files);
+
+    await expect(h.run('task', 'batch', '--file', 'plan.md')).rejects.toThrow(
+      /Nothing was created[\s\S]*Entry 3 \(line 14\): Unknown dependency "shema"/,
+    );
+    expect(h.adapter.files).toEqual(before);
+  });
+
+  it('names the path when --file cannot be read', async () => {
+    const h = await batchHarness({});
+    await expect(
+      h.run('task', 'batch', '--file', 'missing.md'),
+    ).rejects.toThrow(/Cannot read --file "missing\.md"/);
+  });
+
+  it('requires --file', async () => {
+    const h = await batchHarness({});
+    await expect(h.run('task', 'batch')).rejects.toMatchObject({
+      code: 'commander.missingMandatoryOptionValue',
+    });
+  });
+});

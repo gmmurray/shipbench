@@ -1,10 +1,12 @@
 import {
   addComment,
   createTask,
+  createTasks,
   deleteComment,
   editComment,
   listArchivedTasks,
   listTasks,
+  parseTaskBatch,
   relatedSlugs,
   type Task,
   updateTask,
@@ -14,6 +16,7 @@ import {
   type BodyOptions,
   type CommandContext,
   requireLiveTask,
+  taskJson,
 } from './context.js';
 import {
   diffTaskEdit,
@@ -94,7 +97,7 @@ async function resolveUpdateText(
   return positional ?? fromOption;
 }
 
-/** Registers `task create`, `task edit`, and `task comment`. */
+/** Registers `task create`, `task batch`, `task edit`, and `task comment`. */
 export function registerTaskWrite(task: Command, ctx: CommandContext): void {
   const { adapter, chrome, printTask } = ctx;
 
@@ -151,6 +154,83 @@ export function registerTaskWrite(task: Command, ctx: CommandContext): void {
         return;
       }
       chrome(`Created task: ${created.slug}`);
+    });
+
+  task
+    .command('batch')
+    .description(
+      'Create several tasks from one file, with dependencies between them, in a single validated write',
+    )
+    .requiredOption(
+      '-f, --file <path>',
+      'Read the tasks from a UTF-8 Markdown file; "-" reads stdin',
+    )
+    .option(
+      '--dry-run',
+      'Validate the file and report the slugs, writing nothing',
+    )
+    .option('--json', 'Output the created tasks and their keys as JSON')
+    .addHelpText(
+      'after',
+      `
+The file holds one or more tasks, each written the way a task file is: a
+frontmatter block between "---" lines, then its Markdown description.
+
+  ---
+  key: schema
+  title: Define the schema
+  ---
+  Tables for users and sessions.
+
+  ---
+  title: Build the API
+  depends_on: [schema]
+  ---
+
+Each entry takes title, status, priority, assignee, tags, depends_on,
+related, flag, and an optional key. depends_on and related name another
+entry's key or an existing task's slug; a key never matches an existing
+slug, so the two cannot be confused. A "---" line outside a code fence
+starts the next task, so write a thematic break as "***".
+
+Every entry is checked before anything is written. One problem rejects the
+whole file, and every problem is reported. Prefer a file over "-": the file
+is read as UTF-8 by ShipBench, so the text never passes through the shell.
+`,
+    )
+    .action(async (raw: { file: string; dryRun?: boolean; json?: boolean }) => {
+      const drafts = parseTaskBatch(await ctx.readInput(raw.file, '--file'));
+      const config = await ctx.loadConfig();
+      const dryRun = Boolean(raw.dryRun);
+      const { tasks, keys } = await createTasks(adapter, config, drafts, {
+        dryRun,
+      });
+
+      if (raw.json) {
+        ctx.data(
+          JSON.stringify(
+            { dry_run: dryRun, keys, tasks: tasks.map(taskJson) },
+            null,
+            2,
+          ),
+        );
+        return;
+      }
+      const keyOf = new Map(
+        Object.entries(keys).map(([key, slug]) => [slug, key]),
+      );
+      const count = tasks.length === 1 ? '1 task' : `${tasks.length} tasks`;
+      chrome(
+        dryRun
+          ? `Would create ${count} (dry run, nothing written):`
+          : `Created ${count}:`,
+      );
+      for (const created of tasks) {
+        const key = keyOf.get(created.slug);
+        chrome(
+          `  ${created.slug}${key === undefined ? '' : `  (key: ${key})`}`,
+        );
+      }
     });
 
   const editCommand = task

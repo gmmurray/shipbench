@@ -17,8 +17,8 @@ import type {
   UnreadableUpdates,
 } from './types.js';
 
-const TASKS_DIR = '.shipbench/tasks';
-const ARCHIVE_DIR = `${TASKS_DIR}/archive`;
+export const TASKS_DIR = '.shipbench/tasks';
+export const ARCHIVE_DIR = `${TASKS_DIR}/archive`;
 const CONFIG_PATH = '.shipbench/config.json';
 const LAYOUT_PATH = '.shipbench/layout.json';
 const UPDATES_HEADING = '## Task Updates';
@@ -43,7 +43,7 @@ type Awaitable<T> = T | PromiseLike<T>;
  * caller's slug into a path goes through here, so a slug like `../../README`
  * is rejected before it reaches the adapter.
  */
-function taskPath(slug: string, directory = TASKS_DIR): string {
+export function taskPath(slug: string, directory = TASKS_DIR): string {
   assertTaskSlug(slug);
   return `${directory}/${slug}.md`;
 }
@@ -115,7 +115,7 @@ interface MarkdownFence {
   length: number;
 }
 
-function updateFence(
+export function updateFence(
   line: string,
   current: MarkdownFence | null,
 ): MarkdownFence | null {
@@ -270,7 +270,7 @@ function parseTaskBody(rawBody: string): ParsedTaskBody {
  * Neither is recoverable by the caller, so refuse the write instead. Fenced
  * occurrences of the marker are safe — the parser ignores those too.
  */
-function assertBodyWithoutUpdatesMarker(body: string): void {
+export function assertBodyWithoutUpdatesMarker(body: string): void {
   let fence: MarkdownFence | null = null;
   for (const line of body.split(/\r?\n/)) {
     if (!fence && line.trimEnd() === UPDATES_HEADING) {
@@ -338,7 +338,7 @@ function assertCommentTextIsParsable(text: string): void {
  * written gets an error, then a phantom task whose `title` is `undefined`, which
  * is a crash in any consumer that measures it.
  */
-function parseFrontmatter(fileContent: string) {
+export function parseFrontmatter(fileContent: string) {
   try {
     return matter(fileContent);
   } catch (error) {
@@ -408,7 +408,7 @@ function stripUndefined<T extends object>(obj: T): T {
   return out as T;
 }
 
-function serializeTask(task: Task): string {
+export function serializeTask(task: Task): string {
   const sections: string[] = [];
   if (task.body.trim()) sections.push(task.body.trim());
 
@@ -454,7 +454,7 @@ function assertValidPriority(priority: string, config: ShipbenchConfig): void {
  * all-blank values collapse to `undefined` so the field is omitted on write
  * rather than serialized as an empty array.
  */
-function normalizeDependsOn(value: string[] | undefined): string[] | undefined {
+export function normalizeDependsOn(value: string[] | undefined): string[] | undefined {
   if (!value) return undefined;
   const deduped = [...new Set(value.map(s => s.trim()).filter(Boolean))];
   return deduped.length > 0 ? deduped : undefined;
@@ -466,7 +466,7 @@ function normalizeDependsOn(value: string[] | undefined): string[] | undefined {
  * rather than written as something the next read would treat as unflagged.
  * Returns the reason trimmed.
  */
-function normalizeFlag(value: unknown): string | true | undefined {
+export function normalizeFlag(value: unknown): string | true | undefined {
   if (value === undefined || value === true) return value;
   if (typeof value !== 'string') {
     throw new Error(
@@ -1198,7 +1198,7 @@ function layoutWithoutDoneColumn(
   return next;
 }
 
-async function writeLayout(
+export async function writeLayout(
   adapter: StorageAdapter,
   config: ShipbenchConfig,
   layout: BoardLayout,

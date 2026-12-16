@@ -8,6 +8,14 @@ export {
   listAvailableTasks,
   listBlockedTasks,
 } from './availability.js';
+// Batch creation
+export type {
+  CreateTasksOptions,
+  CreateTasksResult,
+  TaskBatchProblem,
+  TaskDraft,
+} from './batch.js';
+export { createTasks, parseTaskBatch, TaskBatchError } from './batch.js';
 export type { ConfigResolution } from './config.js';
 export { loadConfig, resolveConfig, validateConfig } from './config.js';
 // Config

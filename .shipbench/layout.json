@@ -1,14 +1,14 @@
 {
-  "todo": [],
+  "todo": [
+    "keep-the-scaffolded-agents-md-accurate-after-config-edits-and-skip-the-welcome-task"
+  ],
   "backlog": [
     "spike-explore-a-local-workbench-across-shipbench-repositories",
     "spike-make-project-reasoning-and-implementation-reviewable-through-git-history",
     "spike-explore-outcomes-and-deliverables-above-individual-tasks",
     "spike-investigate-task-templates-in-the-shipbench-convention",
     "spike-let-the-owner-s-agents-report-shipbench-issues-from-other-projects",
-    "spike-explore-documentation-pages-and-other-record-kinds-beyond-tasks",
-    "keep-the-scaffolded-agents-md-accurate-after-config-edits-and-skip-the-welcome-task",
-    "create-several-dependent-tasks-from-one-file-in-a-single-validated-write"
+    "spike-explore-documentation-pages-and-other-record-kinds-beyond-tasks"
   ],
   "in-progress": [],
   "review": []
