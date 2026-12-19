@@ -1,6 +1,8 @@
 {
   "todo": [
-    "keep-the-scaffolded-agents-md-accurate-after-config-edits-and-skip-the-welcome-task"
+    "keep-the-scaffolded-agents-md-accurate-after-config-edits-and-skip-the-welcome-task",
+    "copy-a-configurable-handoff-for-a-task-from-the-board-and-cli",
+    "document-shipbench-s-building-blocks-and-what-to-do-when-a-review-fails"
   ],
   "backlog": [
     "spike-explore-a-local-workbench-across-shipbench-repositories",
@@ -8,7 +10,8 @@
     "spike-explore-outcomes-and-deliverables-above-individual-tasks",
     "spike-investigate-task-templates-in-the-shipbench-convention",
     "spike-let-the-owner-s-agents-report-shipbench-issues-from-other-projects",
-    "spike-explore-documentation-pages-and-other-record-kinds-beyond-tasks"
+    "spike-explore-documentation-pages-and-other-record-kinds-beyond-tasks",
+    "spike-run-routine-work-from-todo-to-done-without-a-human-gate"
   ],
   "in-progress": [],
   "review": []

@@ -168,6 +168,8 @@ Ordering is a human judgment call, so reorder only when the user explicitly asks
 
 When you finish work on a task, move it to `review` — never to `done`. The `done` column is reserved for the human owner to mark after verifying the work.
 
+A reviewer who requests changes moves the task back to `todo`, because the fix is new work for whoever picks it up next, and says what to change in a Task Update. Scope that a review adds goes into the description with `task edit`, not only into the Update.
+
 If your work sits on a branch that has not merged, that move waits for the merge. Commit, report the work as ready, and leave the status alone — see [Working From a Git Worktree](#working-from-a-git-worktree) for why.
 
 ## Working From a Git Worktree
