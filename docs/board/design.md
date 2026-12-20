@@ -178,6 +178,18 @@ A task's `flag` (see [the spec](../spec.md), **Flags**) asks for attention witho
 
 Clearing goes over the wire as `null`: `JSON.stringify` drops an `undefined` key, which would leave the field untouched, so the standalone client sends `null` and the CLI's board server turns it back into `undefined`. The same applies to clearing priority and assignee.
 
+### Handoffs
+
+The Board copies a project's handoff text (see [the spec](../spec.md), **`handoff`**) with the same renderer `shipbench task handoff` uses, imported from the pure `@shipbench/core/handoff` subpath. It reads the templates from `getConfig()`, so a host needs no extra method, and falls back to the defaults when a hand-built config has no `handoff` block.
+
+- **Detail.** "Copy handoff" sits at the end of the detail view's top row and renders the `task` template for the open task. It shows in read-only hosts too, since copying writes nothing.
+- **Header.** "Next handoff" renders the `next` template. Its `{{query}}` carries what narrows the board: the search query (which makes it a `task search` command) and the Flagged toggle (`--flagged`). It is hidden in detail mode and the archive view, so only one handoff control shows at a time.
+- **Feedback.** Both copy to the clipboard and confirm with a `success` toast, or an `error` toast when the clipboard refuses.
+
+Cards carry no handoff action. A card's face is for reading the board, and one more hover control there would crowd the drag handle and the open-on-click target. The detail view is one click away.
+
+The board's search also matches the slug, flag reason, and assignee that a card prints, which `task search` does not, so a query that only matched one of those returns fewer tasks from the CLI than the board showed.
+
 ### Detail mode
 
 A Linear-style in-place swap. The header stays; the board area becomes the detail surface. The breadcrumb in the header extends with the task title:

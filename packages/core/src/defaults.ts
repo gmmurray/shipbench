@@ -1,3 +1,4 @@
+import { DEFAULT_HANDOFF } from './handoff.js';
 import type { ShipbenchConfig } from './types.js';
 
 export const DEFAULT_CONFIG: ShipbenchConfig = {
@@ -22,5 +23,6 @@ export const DEFAULT_CONFIG: ShipbenchConfig = {
   schema: {
     custom_fields: {},
   },
+  handoff: { ...DEFAULT_HANDOFF },
   layout: {},
 };

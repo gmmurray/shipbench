@@ -46,6 +46,16 @@ describe('loadConfig', () => {
     expect(config.done_display.max).toBe(5);
   });
 
+  it('merges a partial handoff block over the default templates', async () => {
+    const config = await loadConfig(
+      fakeAdapter(JSON.stringify({ handoff: { next: ['a', 'b'] } })),
+    );
+    expect(config.handoff).toEqual({
+      task: DEFAULT_CONFIG.handoff?.task,
+      next: ['a', 'b'],
+    });
+  });
+
   it('preserves defaults for fields the user did not override', async () => {
     const config = await loadConfig(
       fakeAdapter(JSON.stringify({ priority: { default: 'low' } })),

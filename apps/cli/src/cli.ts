@@ -8,6 +8,7 @@ import {
   type CommandContext,
   taskJson,
 } from './commands/context.js';
+import { registerTaskHandoff } from './commands/handoff.js';
 import { registerInit } from './commands/init.js';
 import { registerTaskGet, registerTaskQueries } from './commands/taskQuery.js';
 import { registerTaskState } from './commands/taskState.js';
@@ -206,6 +207,7 @@ export function createCli(opts: CliOptions): Command {
   registerTaskGet(task, ctx);
   registerTaskState(task, ctx);
   registerTaskQueries(task, ctx);
+  registerTaskHandoff(task, ctx);
   registerArchive(task, ctx);
 
   registerBoard(program, ctx);

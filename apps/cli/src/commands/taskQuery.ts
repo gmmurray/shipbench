@@ -49,7 +49,7 @@ function assertKnownFilterValues(
   }
 }
 
-interface RawTaskFilters {
+export interface RawTaskFilters {
   status?: string[];
   assignee?: string[];
   priority?: string[];
@@ -58,7 +58,7 @@ interface RawTaskFilters {
   flagged?: boolean;
 }
 
-interface ResolvedTaskFilters {
+export interface ResolvedTaskFilters {
   statuses: string[];
   assignees: string[];
   priorities: string[];
@@ -68,7 +68,7 @@ interface ResolvedTaskFilters {
 }
 
 /** Parses and validates the shared `task list` / `task search` filter flags. */
-function resolveTaskFilters(
+export function resolveTaskFilters(
   command: Command,
   raw: RawTaskFilters,
   config: ShipbenchConfig,

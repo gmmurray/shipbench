@@ -1,6 +1,6 @@
 ---
 title: Copy configurable handoffs for a task or the next task from the board and CLI
-status: todo
+status: done
 priority: medium
 tags:
   - board
@@ -12,7 +12,7 @@ related:
   - >-
     keep-the-scaffolded-agents-md-accurate-after-config-edits-and-skip-the-welcome-task
 created: '2026-12-16T14:51:54.527Z'
-updated: '2026-12-16T15:46:50.196Z'
+updated: '2026-12-20T00:35:42.384Z'
 ---
 
 ## Goal
@@ -73,3 +73,20 @@ Most of the sample prompt above is layer 3 (project files to read, build and tes
 - Unknown placeholders render literally and `validate` warns about them.
 - The Board imports the renderer from a pure subpath, and the Vite build stays free of `node:fs`.
 - Spec, CLI reference, and config docs describe the block, both kinds, their variables, and the command. A changeset covers core, CLI, and board.
+
+## Task Updates
+
+### 2026-12-20T00:27:44.748Z
+Implemented across core, CLI, and board. Decisions on the open questions:
+
+- **String arrays: yes.** A template is a string or an array of lines joined with `\n`. `validateConfig` rejects anything else.
+- **Card action: no.** "Copy handoff" lives in the detail view only, and the header's "Next handoff" hides in detail and archive views so one control shows at a time. Reasoning is in docs/board/design.md under Handoffs.
+- **`handoff` is optional on `ShipbenchConfig`.** `loadConfig` always fills it, but hand-built configs (Board test fixtures, out-of-repo hosts) still type-check, and every renderer falls back to `DEFAULT_HANDOFF`.
+- **Board `{{query}}` reflects the filters the board actually has: search and Flagged.** The board has no tag/assignee/priority filters yet, so those flags exist only on the CLI side. A search turns the command into `task search <q> --available`. The board's search also matches slug, flag reason, and assignee, which `task search` doesn't, so a query that matched only one of those gives fewer CLI results. Documented.
+- **Shell quoting.** Values that aren't bare words are single-quoted; a value containing `'` gets POSIX escaping, which PowerShell doesn't read the same way.
+- **`{{path}}`** is `.shipbench/tasks/<slug>.md`, relative to the directory holding `.shipbench/` (the repo root in the usual layout, not under `-C` sub-boards).
+- **Filter flags with a slug are an error**, not silently ignored.
+
+Verified: `pnpm typecheck`, `pnpm lint`, `pnpm test` (1226 passing), `pnpm build`; the board dist has no `node:fs`; ran `task handoff` against this board. Board UI covered by tests, not checked by eye in a browser.
+
+Not changed: this repo's own `.shipbench/config.json` (no handoff block, so the defaults apply, and they say `shipbench`, not `node apps/cli/dist/index.js`) and `.shipbench/README.md` (the scaffold template gained a `handoff` section, so this repo's copy is now one section behind).

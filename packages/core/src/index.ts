@@ -43,6 +43,26 @@ export {
 // Flag
 export type { TaskFlag } from './flag.js';
 export { isTaskFlagged, taskFlag } from './flag.js';
+// Handoff
+export type {
+  HandoffConfig,
+  HandoffKind,
+  HandoffQueryFilters,
+  HandoffTemplate,
+} from './handoff.js';
+export {
+  DEFAULT_HANDOFF,
+  HANDOFF_VARIABLES,
+  handoffPlaceholders,
+  handoffQuery,
+  handoffTemplate,
+  handoffTemplateText,
+  renderHandoff,
+  renderNextHandoff,
+  renderTaskHandoff,
+  taskHandoffValues,
+  unknownHandoffPlaceholders,
+} from './handoff.js';
 // GitHub URLs
 export type { GithubRepositoryParts } from './github-url.js';
 export { parseGithubRemoteUrl } from './github-url.js';

@@ -1,4 +1,5 @@
 import { isTaskFlagged } from '@shipbench/core/flag';
+import { renderNextHandoff } from '@shipbench/core/handoff';
 import {
   type KeyboardEvent,
   useEffect,
@@ -8,6 +9,7 @@ import {
 } from 'react';
 import {
   RxArchive,
+  RxCopy,
   RxCross2,
   RxExclamationTriangle,
   RxLockClosed,
@@ -18,6 +20,7 @@ import { useBoardStore } from '../store/BoardStoreProvider.js';
 import { relativeTime } from '../utils/time.js';
 import { BoardThemeToggle } from './BoardThemeToggle.js';
 import { Chevron } from './Chevron.js';
+import { copyHandoff } from './copyHandoff.js';
 import { NewTaskDialog } from './NewTaskDialog.js';
 
 const SEARCH_DEBOUNCE_MS = 200;
@@ -44,6 +47,7 @@ export function BoardHeader({
   const isSyncing = useBoardStore(state => state.isSyncing);
   const lastSyncedAt = useBoardStore(state => state.lastSyncedAt);
   const setSearchQuery = useBoardStore(state => state.setSearchQuery);
+  const searchQuery = useBoardStore(state => state.searchQuery);
   const readOnly = useBoardStore(state => state.readOnly);
   const flaggedOnly = useBoardStore(state => state.flaggedOnly);
   const setFlaggedOnly = useBoardStore(state => state.setFlaggedOnly);
@@ -198,6 +202,25 @@ export function BoardHeader({
               />
               Flagged
               <span className="tabular-nums">{flaggedCount}</span>
+            </button>
+          )}
+
+          {archiveViewOpen || selectedTaskSlug || !config ? null : (
+            <button
+              className="inline-flex h-9 items-center justify-center gap-2 rounded border border-sb-iron bg-transparent px-3 font-mono text-[11px] text-sb-silver transition-colors hover:border-sb-silver hover:bg-sb-surface2 hover:text-sb-frosted"
+              type="button"
+              title="Copy this project's handoff for finding the next task, narrowed by the search and filters shown"
+              onClick={() =>
+                void copyHandoff(
+                  renderNextHandoff(config, {
+                    search: searchQuery,
+                    flagged: flaggedOnly,
+                  }),
+                )
+              }
+            >
+              <RxCopy aria-hidden="true" className="h-3.5 w-3.5" />
+              Next handoff
             </button>
           )}
 

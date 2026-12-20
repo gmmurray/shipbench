@@ -1032,6 +1032,98 @@ describe('Board', () => {
     expect(await screen.findByText('Copied')).toBeInTheDocument();
   });
 
+  it('copies the default task handoff when config has no handoff block', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    render(<Board api={api()} />);
+
+    await user.click(await screen.findByText('Setup auth'));
+    await user.click(screen.getByRole('button', { name: 'Copy handoff' }));
+
+    expect(writeText).toHaveBeenCalledWith(
+      'Take task setup-auth ("Setup auth"). Read .shipbench/AGENTS.md first, then .shipbench/tasks/setup-auth.md.',
+    );
+    expect(await screen.findByText('Handoff copied')).toBeInTheDocument();
+    // One handoff control at a time: the board-level one hides in detail.
+    expect(
+      screen.queryByRole('button', { name: 'Next handoff' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("copies the project's next handoff with the board's search and flag filter", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    render(
+      <Board
+        api={api({
+          getConfig: vi.fn(async () => ({
+            ...config,
+            handoff: { task: '{{slug}}', next: ['Run:', '{{query}}'] },
+          })),
+          listTasks: vi.fn(async () => ({
+            tasks: [
+              {
+                ...tasks[0]!,
+                frontmatter: { ...tasks[0]!.frontmatter, flag: 'Decide' },
+              },
+              ...tasks.slice(1),
+            ],
+            warnings: [],
+            unreadable: [],
+          })),
+        })}
+      />,
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Next handoff' }),
+    );
+    expect(writeText).toHaveBeenLastCalledWith(
+      'Run:\nshipbench task list --available --json',
+    );
+
+    await user.type(screen.getByLabelText('Search tasks'), 'auth');
+    await waitFor(() => {
+      expect(screen.queryByText('Write tests')).not.toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: /^Flagged\s*1$/ }));
+    await user.click(screen.getByRole('button', { name: 'Next handoff' }));
+    expect(writeText).toHaveBeenLastCalledWith(
+      'Run:\nshipbench task search auth --available --flagged --json',
+    );
+  });
+
+  it('says when the clipboard cannot take the handoff', async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: vi.fn(async () => {
+          throw new Error('denied');
+        }),
+      },
+    });
+    render(<Board api={api()} />);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Next handoff' }),
+    );
+
+    expect(
+      await screen.findByText('Could not copy the handoff to the clipboard'),
+    ).toBeInTheDocument();
+  });
+
   it('renders the project name as the breadcrumb root', async () => {
     render(<Board api={api()} />);
     expect(await screen.findByText('Test Project')).toBeInTheDocument();
@@ -1141,7 +1233,7 @@ describe('Board', () => {
         const label = button.textContent?.trim() ?? '';
         return label.startsWith('Sync') ? 'Sync' : label;
       }),
-    ).toEqual(['Archive', 'Sync', 'New task']);
+    ).toEqual(['Next handoff', 'Archive', 'Sync', 'New task']);
 
     await user.click(screen.getByText('Setup auth'));
 

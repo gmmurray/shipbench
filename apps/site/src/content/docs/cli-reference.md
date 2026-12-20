@@ -3,7 +3,7 @@ title: ShipBench CLI Reference
 description: Commands, flags, JSON payloads, and agent-oriented query patterns for the ShipBench CLI.
 group: Reference
 order: 1
-updated: 2026-11-23
+updated: 2026-12-19
 ---
 
 The ShipBench CLI reads and writes the nearest `.shipbench/` project at or above your current directory, or the one in the directory selected with the global `-C` option.
@@ -704,6 +704,43 @@ Dependents:
 
 The graph holds `depends_on` only. `related` points at work without ordering it, so it never appears here.
 
+### `shipbench task handoff`
+
+```bash no-copy
+shipbench task handoff <slug> [--json]
+shipbench task handoff [--status <ids>] [--assignee <names>] [--priority <values>] [--tag <tags>] [--exclude-tag <tags>] [--flagged] [--json]
+```
+
+Prints your project's handoff text: what you paste when handing work to an agent, a person, or yourself later. The templates live in the `handoff` block of [`config.json`](/docs/convention-spec/#handoff-templates). The command writes nothing.
+
+With a slug, it renders the `task` template for that task. The default:
+
+```text no-copy
+Take task build-api ("Build API"). Read .shipbench/AGENTS.md first, then .shipbench/tasks/build-api.md.
+```
+
+Without a slug, it renders the `next` template, for finding the next task. Its `{{query}}` is a `task list --available` command narrowed by the filter flags, which take `task list` syntax and are checked the same way:
+
+```bash
+shipbench task handoff --tag backend --exclude-tag plan
+```
+
+```text no-copy
+Find your next task with `shipbench task list --available --tag backend --exclude-tag plan --json` and follow .shipbench/AGENTS.md.
+```
+
+The filter flags shape only that query, so passing one with a slug is an error.
+
+The output is plain text on stdout, so it composes with launching an agent:
+
+```bash
+claude "$(shipbench task handoff build-api)"
+```
+
+`--json` prints `{ "kind": "task", "slug": "build-api", "text": "..." }`, or `{ "kind": "next", "text": "..." }` without a slug.
+
+The board copies the same text: "Copy handoff" in a task's detail view, and "Next handoff" in the header, whose query carries the board's search and Flagged filter.
+
 ### `shipbench task archive`
 
 Archive one task:
@@ -781,6 +818,7 @@ An **error** is invalid data that misplaces, hides, or permanently blocks a task
 | `config-unparseable` | error | `config.json` is not a JSON object. |
 | `config-invalid` | error | The resolved config fails validation, one problem per entry. |
 | `config-field-unknown` | warning | A config key core does not read, such as a misspelled `colums`. |
+| `handoff-placeholder-unknown` | warning | A handoff template uses a placeholder its kind does not fill. It is copied as written. |
 | `layout-unparseable` | error | `layout.json` is not JSON, or not a record of slug lists. Manual ordering is ignored. |
 | `layout-column-unknown` | warning | A layout key names no configured column. |
 | `frontmatter-unparseable` | error | A task's frontmatter does not parse, so the task is unreadable. |

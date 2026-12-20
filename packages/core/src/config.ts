@@ -289,6 +289,29 @@ export function validateConfig(config: ShipbenchConfig): string[] {
     );
   }
 
+  if (candidate.handoff !== undefined) {
+    const handoff = candidate.handoff;
+    if (
+      typeof handoff !== 'object' ||
+      handoff === null ||
+      Array.isArray(handoff)
+    ) {
+      errors.push('handoff must be an object.');
+    } else {
+      for (const kind of ['task', 'next'] as const) {
+        const template = (handoff as Record<string, unknown>)[kind];
+        if (template === undefined || typeof template === 'string') continue;
+        if (
+          Array.isArray(template) &&
+          template.every(line => typeof line === 'string')
+        ) {
+          continue;
+        }
+        errors.push(`handoff.${kind} must be a string or an array of strings.`);
+      }
+    }
+  }
+
   const layout =
     typeof candidate.layout === 'object' &&
     candidate.layout !== null &&

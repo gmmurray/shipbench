@@ -1,4 +1,9 @@
 import { resolveConfig } from './config.js';
+import {
+  HANDOFF_VARIABLES,
+  type HandoffKind,
+  unknownHandoffPlaceholders,
+} from './handoff.js';
 import { listArchivedTasks, listTasks } from './tasks.js';
 import type {
   ConfigLoadWarning,
@@ -24,6 +29,7 @@ export type ProjectProblemCode =
   | 'config-unparseable'
   | 'config-invalid'
   | 'config-field-unknown'
+  | 'handoff-placeholder-unknown'
   | 'dependency-cycle'
   | 'slug-reused-in-archive'
   | 'file-ignored';
@@ -107,6 +113,7 @@ const KNOWN_CONFIG_KEYS: Record<string, readonly string[] | null> = {
   done_display: ['max'],
   priority: ['values', 'default'],
   schema: ['custom_fields'],
+  handoff: ['task', 'next'],
   layout: null,
 };
 
@@ -272,6 +279,36 @@ export function dependencyCycles(tasks: readonly Task[]): string[][] {
     .sort((a, b) => a[0]!.localeCompare(b[0]!));
 }
 
+/**
+ * A placeholder a handoff template uses but its kind does not fill. It renders
+ * as literal text, so the copy still works; the warning catches the typo, or a
+ * `task` variable written into `next` and the reverse.
+ */
+function handoffProblems(config: ShipbenchConfig): ProjectProblem[] {
+  const problems: ProjectProblem[] = [];
+  const kinds: HandoffKind[] = ['task', 'next'];
+  for (const kind of kinds) {
+    const template = config.handoff?.[kind];
+    if (template === undefined) continue;
+    const other = kinds.find(candidate => candidate !== kind)!;
+    for (const name of unknownHandoffPlaceholders(kind, template)) {
+      const known = HANDOFF_VARIABLES[kind]
+        .map(variable => `{{${variable}}}`)
+        .join(', ');
+      problems.push({
+        severity: 'warning',
+        code: 'handoff-placeholder-unknown',
+        path: CONFIG_PATH,
+        field: `handoff.${kind}`,
+        message: HANDOFF_VARIABLES[other].includes(name)
+          ? `"{{${name}}}" is a handoff.${other} variable, so handoff.${kind} copies it as written. handoff.${kind} fills ${known}.`
+          : `Unknown placeholder "{{${name}}}" in handoff.${kind} is copied as written. handoff.${kind} fills ${known}.`,
+      });
+    }
+  }
+  return problems;
+}
+
 /** Entries in a tasks directory that no read picks up as a task. */
 function ignoredEntries(files: readonly string[], directory: string): string[] {
   return files
@@ -350,6 +387,7 @@ export async function validateProject(
 
   problems.push(...configWarnings.map(configWarningProblem));
   const config: ShipbenchConfig = resolution.config;
+  problems.push(...handoffProblems(config));
 
   const [liveFiles, archiveFiles] = await Promise.all([
     adapter.listFiles(TASKS_DIR),

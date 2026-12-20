@@ -1,3 +1,5 @@
+import type { HandoffConfig } from './handoff.js';
+
 // ── Storage Adapter ──────────────────────────────────────────────
 
 /**
@@ -66,6 +68,12 @@ export interface ShipbenchConfig {
   schema: {
     custom_fields: Record<string, unknown>;
   };
+  /**
+   * Handoff templates. `loadConfig` always fills this from the defaults; it is
+   * optional so a host that builds a config by hand still type-checks, and
+   * every reader falls back to `DEFAULT_HANDOFF`.
+   */
+  handoff?: HandoffConfig;
   layout: BoardLayout;
 }
 

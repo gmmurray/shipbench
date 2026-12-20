@@ -4,6 +4,7 @@ import type {
   UnreadableUpdates,
 } from '@shipbench/core';
 import { type TaskFlag, taskFlag } from '@shipbench/core/flag';
+import { renderTaskHandoff } from '@shipbench/core/handoff';
 import { orderedTasksForColumn } from '@shipbench/core/layout';
 import {
   createRelatedIndex,
@@ -34,6 +35,7 @@ import { backTargetIndex, UNCATEGORIZED_STATUS } from '../store/boardStore.js';
 import { localDateTime, relativeTime } from '../utils/time.js';
 import { ArchiveTaskDialog } from './ArchiveTaskDialog.js';
 import { Chevron } from './Chevron.js';
+import { copyHandoff } from './copyHandoff.js';
 import { Markdown } from './Markdown.js';
 import {
   DependencyMultiSelect,
@@ -230,6 +232,17 @@ export function DetailView({ slug }: { slug: string }) {
                   onSelect={stepToTask}
                 />
               ) : null}
+              <button
+                className="ml-auto inline-flex h-8 items-center gap-2 rounded border border-sb-iron px-3 text-[13px] font-medium text-sb-silver transition-colors hover:border-sb-silver hover:text-sb-frosted focus-visible:border-sb-silver focus-visible:text-sb-frosted"
+                type="button"
+                title="Copy this project's handoff text for the task"
+                onClick={() =>
+                  void copyHandoff(renderTaskHandoff(config, task))
+                }
+              >
+                <RxCopy aria-hidden="true" className="h-3.5 w-3.5" />
+                Copy handoff
+              </button>
             </div>
             {/* The editors are keyed by slug so no draft carries over to
                 another task. */}

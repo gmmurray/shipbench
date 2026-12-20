@@ -3,7 +3,7 @@ title: ShipBench Project Files
 description: The ShipBench project-system specification for task Markdown, dependencies, updates, ordering, and archives.
 group: Guides
 order: 1
-updated: 2026-11-20
+updated: 2026-12-19
 ---
 
 The ShipBench project system stores planning data in a small set of files inside each Git repository. These files stand on their own: the ShipBench CLI, the local board, and coding agents are all clients of the same project data. This page defines those files and the behavior required of clients that read or write them.
@@ -45,13 +45,37 @@ Read the narrowest thing that answers the question. Because each task has a slug
     "values": ["low", "medium", "high"],
     "default": "medium"
   },
-  "schema": { "custom_fields": {} }
+  "schema": { "custom_fields": {} },
+  "handoff": {
+    "task": "Take task {{slug}} (\"{{title}}\"). Read .shipbench/AGENTS.md first, then {{path}}.",
+    "next": "Find your next task with `{{query}}` and follow .shipbench/AGENTS.md."
+  }
 }
 ```
 
 Column IDs are the valid values for a task's `status`; labels are display text. `default_column` receives new tasks that omit `--status`. `done_column` identifies completion for dependency checks, board ordering, display limits, and bulk archiving.
 
 `config.json` may be partial. Readers deep-merge it over the built-in defaults, so you may omit blocks you do not customize. Arrays such as `columns` and `priority.values` define the complete configured list, so include every value you want to keep when replacing them.
+
+### Handoff templates
+
+`handoff` holds the text the board and [`shipbench task handoff`](/docs/cli-reference/#shipbench-task-handoff) copy when you hand work to someone. There are two:
+
+- `task` hands over one task. It fills `{{slug}}`, `{{title}}`, `{{path}}` (the task file, such as `.shipbench/tasks/build-api.md`), `{{status}}`, and `{{priority}}`, which is empty for a task without one.
+- `next` sends someone to find their next task. It fills `{{query}}`, a `shipbench task list --available --json` command narrowed by any filters in effect.
+
+Write how you work into them: what to read first, whether to claim the task, what counts as finished. A template can be a string or, for multi-line text, an array of lines:
+
+```json
+"handoff": {
+  "task": [
+    "Take {{slug}}. Read AGENTS.md and .shipbench/AGENTS.md, then {{path}}.",
+    "Move it to in-progress, do the work, run the tests, and move it to review."
+  ]
+}
+```
+
+Each template falls back to its default on its own, so you can set one and leave the other out. A placeholder a template's kind does not fill, such as a misspelled `{{tilte}}` or `{{query}}` in `task`, is copied as written, and `shipbench validate` warns about it.
 
 ## Task files
 

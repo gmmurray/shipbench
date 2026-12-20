@@ -288,6 +288,15 @@ Omit \`done_display\` to fall back to \`{ "max": 20 }\`.
 
 Priority is optional on individual tasks; it just needs to match \`values\` when set.
 
+### \`handoff\`
+
+The text the board and \`shipbench task handoff\` copy when you hand work to someone.
+
+- \`task\` — hands over one task. Fills \`{{slug}}\`, \`{{title}}\`, \`{{path}}\`, \`{{status}}\`, and \`{{priority}}\`.
+- \`next\` — sends someone to find their next task. Fills \`{{query}}\`, a \`shipbench task list --available --json\` command narrowed by any filters in effect.
+
+Each is a string, or an array of lines joined with newlines. Write how you work into them: what to read first, whether to claim the task, what counts as finished. A placeholder the template does not fill is copied as written, and \`shipbench validate\` warns about it. Omit either one to fall back to its default.
+
 ### \`schema.custom_fields\`
 
 Reserved for future user-defined frontmatter fields. Ignored today. Safe to leave as \`{}\`.

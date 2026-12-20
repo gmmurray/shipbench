@@ -244,6 +244,74 @@ describe('validateProject', () => {
     ]);
   });
 
+  it('warns about handoff placeholders a template does not fill', async () => {
+    const report = await validateProject(
+      readOnlyAdapter({
+        '.shipbench/config.json': JSON.stringify({
+          name: 'x',
+          handoff: {
+            task: ['Take {{slug}}.', 'Then {{query}} and {{tilte}}.'],
+            next: '{{query}} {{path}}',
+            extra: 'x',
+          },
+        }),
+      }),
+    );
+
+    expect(report.valid).toBe(true);
+    expect(report.problems).toEqual([
+      expect.objectContaining({
+        code: 'config-field-unknown',
+        field: 'handoff.extra',
+      }),
+      {
+        severity: 'warning',
+        code: 'handoff-placeholder-unknown',
+        path: '.shipbench/config.json',
+        field: 'handoff.task',
+        message:
+          '"{{query}}" is a handoff.next variable, so handoff.task copies it as written. handoff.task fills {{slug}}, {{title}}, {{path}}, {{status}}, {{priority}}.',
+      },
+      {
+        severity: 'warning',
+        code: 'handoff-placeholder-unknown',
+        path: '.shipbench/config.json',
+        field: 'handoff.task',
+        message:
+          'Unknown placeholder "{{tilte}}" in handoff.task is copied as written. handoff.task fills {{slug}}, {{title}}, {{path}}, {{status}}, {{priority}}.',
+      },
+      expect.objectContaining({
+        code: 'handoff-placeholder-unknown',
+        field: 'handoff.next',
+        message: expect.stringMatching(
+          /^"\{\{path\}\}" is a handoff\.task variable/,
+        ),
+      }),
+    ]);
+  });
+
+  it('rejects a handoff template that is not text', async () => {
+    const report = await validateProject(
+      readOnlyAdapter({
+        '.shipbench/config.json': JSON.stringify({
+          name: 'x',
+          handoff: { task: 5, next: ['a', 1] },
+        }),
+      }),
+    );
+
+    expect(report.problems).toEqual([
+      expect.objectContaining({
+        code: 'config-invalid',
+        message: 'handoff.task must be a string or an array of strings.',
+      }),
+      expect.objectContaining({
+        code: 'config-invalid',
+        message: 'handoff.next must be a string or an array of strings.',
+      }),
+    ]);
+  });
+
   it('treats a broken layout file as an error and a stale column key as a warning', async () => {
     const broken = await validateProject(
       project({ '.shipbench/layout.json': '{"todo": ["a"' }),

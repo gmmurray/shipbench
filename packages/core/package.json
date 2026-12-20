@@ -48,6 +48,10 @@
     "./related": {
       "types": "./src/related.ts",
       "import": "./src/related.ts"
+    },
+    "./handoff": {
+      "types": "./src/handoff.ts",
+      "import": "./src/handoff.ts"
     }
   },
   "publishConfig": {
@@ -74,12 +78,16 @@
       "./related": {
         "types": "./dist/related.d.ts",
         "import": "./dist/related.js"
+      },
+      "./handoff": {
+        "types": "./dist/handoff.d.ts",
+        "import": "./dist/handoff.js"
       }
     }
   },
   "scripts": {
-    "build": "tsup src/index.ts src/layout.ts src/search.ts src/flag.ts src/related.ts --format esm --dts",
-    "dev": "tsup src/index.ts src/layout.ts src/search.ts src/flag.ts src/related.ts --format esm --dts --watch",
+    "build": "tsup src/index.ts src/layout.ts src/search.ts src/flag.ts src/related.ts src/handoff.ts --format esm --dts",
+    "dev": "tsup src/index.ts src/layout.ts src/search.ts src/flag.ts src/related.ts src/handoff.ts --format esm --dts --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"

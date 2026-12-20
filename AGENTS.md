@@ -115,8 +115,10 @@ optimistic updates have to produce the same layout core writes, and keeping a
 second copy in the Board is what let the two drift (see [docs/audits/board-move-algorithm-audit.md](docs/audits/board-move-algorithm-audit.md)).
 `searchTasks` is shared for the same reason: a query has to mean the same thing
 on the board as in `shipbench task search`. `taskFlag` is shared so a card, a
-column count, and `task list --flagged` agree on which tasks are flagged. All
-three modules are pure, do no I/O, and import only types.
+column count, and `task list --flagged` agree on which tasks are flagged.
+`@shipbench/core/handoff` is shared so the Board's copy controls and
+`shipbench task handoff` render the same text. All of these modules are pure, do
+no I/O, and import only types.
 
 Import them from their **subpaths**, never the barrel. `@shipbench/core` re-exports
 `FsAdapter`, which imports `node:fs` — pulling the barrel into the Board breaks
