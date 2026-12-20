@@ -18,7 +18,7 @@ This file describes how to interact with the ShipBench task board for **shipbenc
 
 ## Task File Format
 
-Each task is a Markdown file with YAML frontmatter:
+Each task is a Markdown file with YAML frontmatter. The `status` and `priority` values below are examples; `config.json` defines the valid ones.
 
 ```markdown
 ---
@@ -39,9 +39,9 @@ Task description in Markdown.
 ## Field Rules
 
 - **title** (required): Display name of the task.
-- **status** (required): Must be one of: backlog, todo, in-progress, review, done. Read `config.json` columns for current valid values.
-- **priority** (optional): Must be one of: low, medium, high. Defaults to "medium".
-- **assignee** (optional): Freeform string label (e.g. `claude`, `antigravity`, or `human`). Informational only — task eligibility is governed strictly by `status` and `depends_on`. Moving a task to `in-progress` signals that work has started.
+- **status** (required): Must match a `columns[].id` in `config.json`.
+- **priority** (optional): Must match a `priority.values` entry in `config.json`. A task created without one gets `priority.default`.
+- **assignee** (optional): Freeform string label (e.g. `claude`, `antigravity`, or `human`). Informational only — task eligibility is governed strictly by `status` and `depends_on`.
 - **tags** (optional): Array of freeform strings.
 - **depends_on** (optional): Array of task slugs that must be finished before this task can start. An omitted field and an empty array mean the same thing. A slug must name a task file that exists; a task may not depend on itself, and two tasks may not depend on each other.
 - **related** (optional): Array of task slugs this task is associated with — the spike behind a decision, a sibling task sharing a surface. It points at other work without ordering it: it gates nothing, never blocks archiving, and stays out of the dependency graph. A slug must name a live or archived task file, and a task may not name itself. The association reads in both directions: JSON from `task list` and `task search` shows it from either task in `related_tasks`, while `task get` reports the file as written. Use `depends_on` when one task has to finish first, and `related` when the other task only explains or shares context. When a description links to another task, also record that task here (or in `depends_on`): a slug resolves wherever the task is filed, while a relative Markdown link stops resolving once either file moves to `tasks/archive/`.
@@ -88,7 +88,7 @@ when it's ready. Select work from `todo`.
 shipbench task list --available --json
 ```
 
-`--available` selects tasks from the configured default column whose dependencies are all in the `done` column or `tasks/archive/`. Archived dependencies count as satisfied. Results are ranked by configured priority, then oldest creation time, so the first result is a useful candidate rather than a mandatory assignment.
+`--available` selects tasks from the configured default column whose dependencies are all in the column `done_column` names or `tasks/archive/`. Archived dependencies count as satisfied. Results are ranked by configured priority, then oldest creation time, so the first result is a useful candidate rather than a mandatory assignment.
 
 That ranking is not the board's order. `--available` sorts by priority and age and does not read manual placement, while a plain `shipbench task list` returns the order the columns are actually arranged in. The two can disagree — a task sitting first in its column may come back third here — and neither is the more correct answer. JSON carries both: the array is in ranked order, and each task's `position` is its board placement, computed before the ranking. Read whichever answers the question you have.
 
@@ -133,6 +133,8 @@ A task with unfinished dependencies is not ready, even if nothing prevents you f
 Prose sections in a task body (`## Depends on`, `## Blocked by`, and similar) are commentary. Read them for context, but do not treat them as the dependency graph.
 
 Note that `depends_on` and the task's column are orthogonal. A column says where a task is; `depends_on` says what has to land first.
+
+A task tagged `getting-started` is onboarding for the person who set up the board, not work: don't pick it up and don't delete it. `--exclude-tag getting-started` leaves it out of a query.
 
 ## Flagging a Task
 
@@ -208,10 +210,10 @@ Commands work from any subdirectory of the board: the CLI uses the nearest `.shi
 - **Inspect dependencies**: `shipbench task graph --json`
 - **Check the board's structure**: `shipbench validate --json` after hand edits, a merge, or a batch of changes (writes nothing; exits 1 when it finds an error, and `--archived` adds the archive)
 - **Include descriptions in a list**: `shipbench task list --json --include-body`
-- **Create a task**: `shipbench task create "Task title" --status=todo`
+- **Create a task**: `shipbench task create "Task title"` (lands in `default_column`; `--status=<column>` picks another)
 - **Create a task with a description**: `shipbench task create "Task title" --body-file=description.md` (or `--body "One-line description."`)
 - **Rewrite a description**: `shipbench task edit <slug> --body-file=description.md` (replaces it whole; `--body ""` clears it)
-- **Revise task metadata**: `shipbench task edit <slug> --priority=high --assignee=agent --add-tag=urgent --remove-tag=stale` (also `--title`, `--tags`, `--clear-tags`, `--clear-assignee`, `--depends-on`, `--add-depends-on`, `--remove-depends-on`, `--clear-depends-on`, `--related`, `--add-related`, `--remove-related`, `--clear-related`). Every flag is applied in one validated write, so a rejected value leaves the task untouched. The related flags edit only this task's own list; removing a link the other task's file records is rejected with the task to edit instead. A title edit keeps the existing slug and filename. Status and board placement stay with `task move`.
+- **Revise task metadata**: `shipbench task edit <slug> --priority=<value> --assignee=agent --add-tag=urgent --remove-tag=stale` (also `--title`, `--tags`, `--clear-tags`, `--clear-assignee`, `--depends-on`, `--add-depends-on`, `--remove-depends-on`, `--clear-depends-on`, `--related`, `--add-related`, `--remove-related`, `--clear-related`). Every flag is applied in one validated write, so a rejected value leaves the task untouched. The related flags edit only this task's own list; removing a link the other task's file records is rejected with the task to edit instead. A title edit keeps the existing slug and filename. Status and board placement stay with `task move`.
 - **Create a dependent task**: `shipbench task create "Task title" --depends-on=other-slug,another-slug`
 - **Create several dependent tasks at once**: `shipbench task batch --file plan.md` reads one Markdown file holding a `---` frontmatter block and a description per task. An entry's `key` lets `depends_on` and `related` name another entry before it has a slug; a key may not match an existing slug. Every entry is validated first, so one invalid entry rejects the whole file and nothing is written. `--dry-run` checks the file without writing. Write a thematic break in a description as `***`: a `---` line starts the next task.
 - **Link related work**: `shipbench task create "Task title" --related=spike-slug` (or `task edit <slug> --add-related=other-slug`)
@@ -220,7 +222,7 @@ Commands work from any subdirectory of the board: the CLI uses the nearest `.shi
 - **Edit an update's text**: `shipbench task comment edit <slug> <index> "Corrected text."` (also takes `--body-file`)
 - **Delete an update**: `shipbench task comment delete <slug> <index>`
 - **Flag a task for attention**: `shipbench task flag <slug> "Short reason"` (`shipbench task unflag <slug>` clears it)
-- **Move a task**: `shipbench task move <slug> --to=in-progress`
+- **Move a task**: `shipbench task move <slug> --to=<column>`, where `<column>` is a `columns[].id`
 - **Submit a task for review**: `shipbench task move <slug> --to=review`
 - **Reorder a task when explicitly asked**: `shipbench task move <slug> --before=other-slug` (also `--top`, `--bottom`, `--after`, `--position <n>`)
 - **Archive a task**: `shipbench task archive <slug>`

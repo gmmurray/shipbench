@@ -108,16 +108,49 @@ describe('initProject', () => {
     expect(agents).toContain('Nothing clears a flag for you');
   });
 
-  it('writes an AGENTS.md that reflects the default columns and priorities', async () => {
+  it('writes an AGENTS.md that points at config instead of naming column or priority IDs', async () => {
     const adapter = memoryAdapter();
     await initProject(adapter, { name: 'Test Project', version: '0.0.0-test' });
     const agents = adapter.files.get('.shipbench/AGENTS.md') ?? '';
-    for (const c of DEFAULT_CONFIG.columns) {
-      expect(agents).toContain(c.id);
+
+    expect(agents).toContain('Must match a `columns[].id` in `config.json`');
+    expect(agents).toContain('Must match a `priority.values` entry');
+    expect(agents).toContain('`priority.default`');
+    expect(agents).toContain('in the column `done_column` names');
+    expect(agents).toContain(
+      '**Finish a task**: move it to the column `done_column` names in `config.json`',
+    );
+    expect(agents).toContain('shipbench task move <slug> --to=<column>');
+
+    // The frontmatter example is labelled as one; everything else must name
+    // no value a config edit could make stale.
+    const example = /## Task File Format[\s\S]*?```markdown[\s\S]*?```/;
+    expect(agents).toMatch(example);
+    const prose = agents.replace(example, '');
+    const values = [
+      ...DEFAULT_CONFIG.columns.map(c => c.id),
+      ...DEFAULT_CONFIG.priority.values,
+    ];
+    for (const value of values) {
+      expect(prose).not.toMatch(new RegExp(`[\`="]${value}[\`"\\s]`));
     }
-    for (const p of DEFAULT_CONFIG.priority.values) {
-      expect(agents).toContain(p);
-    }
+    expect(prose).not.toContain('in-progress');
+    expect(prose).not.toContain('work has started');
+  });
+
+  it('tells agents the getting-started welcome task is not work', async () => {
+    const adapter = memoryAdapter();
+    await initProject(adapter, { name: 'Test Project', version: '0.0.0-test' });
+    const agents = adapter.files.get('.shipbench/AGENTS.md') ?? '';
+    const welcome = matter(
+      adapter.files.get('.shipbench/tasks/welcome-to-shipbench.md') ?? '',
+    );
+
+    expect(welcome.data.tags).toContain('getting-started');
+    expect(agents).toContain(
+      "A task tagged `getting-started` is onboarding for the person who set up the board, not work: don't pick it up and don't delete it.",
+    );
+    expect(agents).toContain('`--exclude-tag getting-started`');
   });
 
   it('writes an AGENTS.md that prefers CLI operations for task mutations', async () => {
@@ -131,10 +164,9 @@ describe('initProject', () => {
     expect(agents).toContain("`-C <path>` names a board's directory exactly.");
     expect(agents).toContain('shipbench task list');
     expect(agents).toContain(
-      'shipbench task create "Task title" --status=todo',
+      'shipbench task create "Task title"` (lands in `default_column`',
     );
-    expect(agents).toContain('shipbench task move <slug> --to=in-progress');
-    expect(agents).toContain('shipbench task move <slug> --to=done');
+    expect(agents).toContain('shipbench task move <slug> --to=<column>');
     expect(agents).toContain('shipbench task archive <slug>');
     expect(agents).toContain('shipbench task archive --done');
     expect(agents).toContain('shipbench task list --archived');

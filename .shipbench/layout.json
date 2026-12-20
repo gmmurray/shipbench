@@ -1,6 +1,5 @@
 {
   "todo": [
-    "keep-the-scaffolded-agents-md-accurate-after-config-edits-and-skip-the-welcome-task",
     "copy-a-configurable-handoff-for-a-task-from-the-board-and-cli",
     "document-shipbench-s-building-blocks-and-what-to-do-when-a-review-fails"
   ],

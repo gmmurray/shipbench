@@ -2,7 +2,7 @@
 title: >-
   Keep the scaffolded AGENTS.md accurate after config edits and skip the welcome
   task
-status: todo
+status: done
 priority: medium
 tags:
   - convention
@@ -12,7 +12,7 @@ related:
   - updating-shipbench-init-with-new-versions
   - exclude-tasks-by-tag-in-task-list-and-search
 created: '2026-12-15T22:59:51.805Z'
-updated: '2026-12-16T15:46:50.095Z'
+updated: '2026-12-20T00:13:53.556Z'
 ---
 
 ## Goal
@@ -45,3 +45,8 @@ Both come from dogfooding on another project running 0.10.0.
 - The scaffold names no status, priority, or column ID that a config edit could make stale, and implies no "started" column. Tests in `init.test.ts` cover this.
 - This board's `.shipbench/AGENTS.md` gets the same wording, keeping its own customizations.
 - A `shipbench` minor changeset, because the scaffold changes.
+
+## Task Updates
+
+### 2026-12-19T23:51:33.109Z
+Kept the example query as plain `task list --available --json`; the getting-started sentence also names `--exclude-tag getting-started` instead of adding it to every query, since the flag is noise once the welcome task is gone. The Task File Format example keeps concrete `todo`/`medium` values, now labelled as examples; the test exempts only that fenced block. Also replaced `--status=todo` (Create a task) and `--priority=high` (Revise metadata) in Operations, which baked IDs too. This board's AGENTS.md keeps its review gate instead of the scaffold's Finish line.
