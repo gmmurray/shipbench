@@ -241,6 +241,8 @@ Tasks can be managed through any combination of:
 - **The terminal board** (\`shipbench board terminal\`) — the same board as a read-only live view, for leaving open in a pane beside your work.
 - **Direct file editing** — always valid; task files are plain Markdown.
 
+Files here change whenever a task does, often several times a minute while work is underway. If a dev server or build tool reacts to those writes, exclude \`.shipbench/\` from it (for example with \`@source not\` in Tailwind CSS v4, or Vite's \`server.watch.ignored\`).
+
 ## \`config.json\` reference
 
 Every field has a sensible default. \`config.json\` is deep-merged over ShipBench's built-in defaults on read, so you can delete any block you don't care about and it will fall back to default behavior. \`shipbench init\` scaffolds the full file for discoverability.

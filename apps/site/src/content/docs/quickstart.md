@@ -3,7 +3,7 @@ title: Quickstart
 description: Install the ShipBench CLI, initialize a repository, create a task, open the local Kanban board, and record a decision you can search for later.
 group: Getting Started
 order: 2
-updated: 2026-09-27
+updated: 2026-12-21
 ---
 
 By the end of this page you'll have a repository with a `.shipbench/` folder, a first task, the board open in your browser, and a recorded decision you can search for. It takes a few minutes and works in any Git repository.
@@ -47,6 +47,32 @@ shipbench init --name "Acme Widgets"
 ```
 
 `init` is non-destructive. If the repository already contains a valid ShipBench project, the command leaves every project file unchanged. It also refuses to write over an incomplete, malformed, or invalid `.shipbench/` directory and explains what you need to repair.
+
+### If your dev server reloads when a task changes
+
+Files in `.shipbench/` change whenever you or an agent creates, moves, or comments on a task. Some tools watch or scan the whole repository and react to those writes. Tailwind CSS v4 is the common case: its automatic source detection reads every file that isn't gitignored, Markdown included, so each task change rebuilds your CSS and triggers a hot reload (HMR).
+
+Exclude the folder in the stylesheet that imports Tailwind. The path is relative to the stylesheet, so a file at `src/index.css` uses:
+
+```css
+@import "tailwindcss";
+@source not "../.shipbench";
+```
+
+If the page still reloads, tell Vite's watcher to skip the folder too:
+
+```ts
+// vite.config.ts
+export default defineConfig({
+  server: {
+    watch: {
+      ignored: ['**/.shipbench/**'],
+    },
+  },
+});
+```
+
+For any other tool that watches your repository, exclude `.shipbench/` the same way.
 
 ## 2. Create a task
 

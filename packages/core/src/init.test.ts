@@ -82,6 +82,19 @@ describe('initProject', () => {
     expect(agents).toContain('Acme Widgets');
   });
 
+  it('tells people, not agents, to keep dev-server watchers off .shipbench/', async () => {
+    const adapter = memoryAdapter();
+    await initProject(adapter, { name: 'Test Project', version: '0.0.0-test' });
+    const readme = adapter.files.get('.shipbench/README.md') ?? '';
+    const agents = adapter.files.get('.shipbench/AGENTS.md') ?? '';
+
+    expect(readme).toContain('exclude `.shipbench/` from it');
+    expect(readme).toContain('`@source not`');
+    expect(readme).toContain('`server.watch.ignored`');
+    expect(agents).not.toContain('server.watch');
+    expect(agents).not.toContain('@source not');
+  });
+
   it('documents the archive directory and archived dependency semantics', async () => {
     const adapter = memoryAdapter();
     await initProject(adapter, { name: 'Test Project', version: '0.0.0-test' });
