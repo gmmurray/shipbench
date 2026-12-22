@@ -1,5 +1,18 @@
 # @shipbench/core
 
+## 0.12.0
+
+### Minor Changes
+
+- 7f06859: New `@shipbench/core/handoff` subpath renders a project's handoff templates without I/O: `renderTaskHandoff(config, task)`, `renderNextHandoff(config, filters)`, `handoffQuery(filters)`, and the lower-level `renderHandoff`, `handoffPlaceholders`, and `unknownHandoffPlaceholders`. The barrel re-exports them.
+  
+  `ShipbenchConfig` gains an optional `handoff` (`HandoffConfig`), which `loadConfig` always fills from `DEFAULT_HANDOFF`. `validateConfig` rejects a template that is not a string or an array of strings, and `validateProject` reports a placeholder a template's kind does not fill as the `handoff-placeholder-unknown` warning.
+  
+  The board reads the templates from `getConfig()` and falls back to the defaults, so hosts need no new `BoardAPI` method. It adds "Copy handoff" to the detail view and "Next handoff" to the header toolbar.
+- d076160: New `createTasks(adapter, config, drafts, { dryRun })` creates several tasks in one validated write and returns them with a `keys` map from each draft's `key` to its created slug. `depends_on` and `related` in a `TaskDraft` may name another draft's key or an existing slug. Any problem throws `TaskBatchError`, whose `problems` list every one found, and nothing is written. `parseTaskBatch(text)` reads the Markdown batch format `shipbench task batch` uses into drafts.
+  
+  The task files go to the adapter in one `writeFiles` call. If that call fails partway, `createTasks` removes the files it wrote before rethrowing.
+
 ## 0.11.0
 
 ### Minor Changes

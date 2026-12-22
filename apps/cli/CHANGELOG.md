@@ -1,5 +1,32 @@
 # shipbench
 
+## 0.12.0
+
+### Minor Changes
+
+- 7f06859: New `shipbench task handoff <slug>` prints the text you paste when handing a task to an agent, a person, or yourself later. Without a slug it prints a handoff for finding the next task, whose `{{query}}` is a `task list --available` command narrowed by the same filter flags `task list` takes. It composes with launching an agent: `claude "$(shipbench task handoff build-api)"`. `--json` prints `{ kind, slug?, text }`.
+  
+  The text comes from a new `handoff` block in `config.json`, with a `task` and a `next` template. Write how you work into them. The defaults point at `.shipbench/AGENTS.md` and the task file. A template can be an array of lines. `shipbench validate` warns about a placeholder a template does not fill.
+  
+  The board copies the same text: "Copy handoff" in a task's detail view, and "Next handoff" in the header, carrying the board's search and Flagged filter.
+  
+  `shipbench init` scaffolds the block in `config.json` and describes it in `README.md`.
+- c642d38: The `.shipbench/AGENTS.md` that `shipbench init` scaffolds no longer lists your columns and priorities. It used to copy the default values into its Field Rules and Operations sections, so once you added a column or renamed a priority the file contradicted `config.json`. It now points agents at the config fields instead: `columns[].id`, `priority.values`, `priority.default`, `default_column`, and `done_column`. It also stops treating `in-progress` as the column that means work has started, because that is only a default column name.
+  
+  The file also tells agents that a task tagged `getting-started`, like the welcome task, is onboarding for whoever set up the board. Agents shouldn't pick it up or delete it.
+  
+  Existing projects keep their current file. Merge the new template in as described in [Upgrading](https://shipbench.dev/docs/upgrading/).
+- d076160: New `shipbench task batch --file <path>` creates several tasks from one Markdown file in a single validated write. Write each task the way a task file is written: a `---` frontmatter block, then its description. Give an entry a `key`, and `depends_on` or `related` in another entry can name it before the task has a slug. The `--json` output maps each key to the slug it became.
+  
+  Every entry is checked before anything is written, so one invalid entry or dependency cycle rejects the whole file, and the error lists every problem by entry and line. `--dry-run` runs the same checks without writing.
+  
+  Newly scaffolded `AGENTS.md` files list the command under Operations.
+
+### Patch Changes
+
+- Updated dependencies [7f06859]
+  - @shipbench/board@0.12.0
+
 ## 0.11.0
 
 ### Minor Changes
