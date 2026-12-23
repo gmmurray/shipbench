@@ -12,7 +12,7 @@ related:
   - >-
     spike-make-project-reasoning-and-implementation-reviewable-through-git-history
 created: '2026-12-16T16:32:43.122Z'
-updated: '2026-12-16T16:52:23.881Z'
+updated: '2026-12-23T18:06:44.007Z'
 ---
 
 ## Question
@@ -51,3 +51,8 @@ Two things for this spike:
 
 - `--available` ranks by priority, then oldest creation time, not by board order, so `--top` doesn't put rework ahead of new work. A process tag such as `changes-requested` can: a handoff template queries `--available --tag changes-requested` first, then plain `--available`. Nothing clears the tag, so whoever resubmits has to remove it. The owner's workplace does the same thing with a "QA Failed" tag beside "In QA", both in one in-progress column.
 - Decide whether that stays a documented habit for templates, or whether returned work is common enough in unattended runs to need something in the convention.
+
+### 2026-12-23T18:06:44.007Z
+From a discussion about running several tasks at once: `done` has to mean merged when work happens on branches. If a reviewer marks a task `done` before its branch merges, `--available` treats it as a satisfied dependency and offers tasks whose code isn't on `main` yet. This doesn't show up when working one task at a time, because the commit follows straight away.
+
+So a reviewer who passes a task can't always finish it. In the loop being tried in [the parallel work spike](spike-use-the-main-checkout-as-the-only-board-for-parallel-local-work.md), a passing review stays in `review` and is assigned to whoever merges. An unattended version would need the merge itself to be what moves the task to `done`.

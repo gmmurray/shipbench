@@ -1,6 +1,7 @@
 {
   "todo": [
-    "document-shipbench-s-building-blocks-and-what-to-do-when-a-review-fails"
+    "document-shipbench-s-building-blocks-and-what-to-do-when-a-review-fails",
+    "hand-a-task-over-in-one-task-move-with-an-assignee-and-an-update"
   ],
   "backlog": [
     "spike-explore-a-local-workbench-across-shipbench-repositories",
@@ -9,7 +10,11 @@
     "spike-investigate-task-templates-in-the-shipbench-convention",
     "spike-let-the-owner-s-agents-report-shipbench-issues-from-other-projects",
     "spike-explore-documentation-pages-and-other-record-kinds-beyond-tasks",
-    "spike-run-routine-work-from-todo-to-done-without-a-human-gate"
+    "spike-run-routine-work-from-todo-to-done-without-a-human-gate",
+    "spike-use-the-main-checkout-as-the-only-board-for-parallel-local-work",
+    "document-a-recipe-for-parallel-local-work-with-the-board-in-the-main-checkout",
+    "let-board-commands-in-a-linked-worktree-use-the-main-checkout-s-board",
+    "let-task-move-fail-when-the-task-has-already-left-a-column"
   ],
   "in-progress": [],
   "review": []
