@@ -69,6 +69,7 @@ const DOC_PAGES = [
   'docs/resuming-a-project',
   'docs/cli-reference',
   'docs/convention-spec',
+  'docs/upgrading',
   'docs/decision-trail',
   'docs/workflows',
   'docs/solo-trunk-workflow',
