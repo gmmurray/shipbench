@@ -105,7 +105,7 @@ describe('shipbench task flag and unflag', () => {
     ]);
 
     h.stdout.length = 0;
-    await h.run('task', 'list');
+    await h.run('task', 'list', '--oneline');
     expect(h.stdout).toContain(
       '[in-progress] Build api (build-api) — flagged: Needs a decision',
     );

@@ -36,13 +36,13 @@ describe('task files whose frontmatter does not parse', () => {
   it('lists the file on stdout beside the tasks, whatever the filters', async () => {
     const h = await project();
 
-    await h.run('task', 'list');
+    await h.run('task', 'list', '--oneline');
     expect(h.stdout).toContain(LINE);
     expect(h.stdout.join('\n')).toContain('welcome-to-shipbench');
 
     // It has no status or dependencies, so no filter can rule it out.
     h.stdout.length = 0;
-    await h.run('task', 'list', '--available', '--status', 'done');
+    await h.run('task', 'list', '--available', '--status', 'done', '--oneline');
     expect(h.stdout).toEqual([LINE]);
   });
 
@@ -354,21 +354,21 @@ updated: 2026-01-01T00:00:00.000Z
   });
 
   it('filters by status', async () => {
-    await h.run('task', 'list', '--status=in-progress');
+    await h.run('task', 'list', '--status=in-progress', '--oneline');
     const taskLines = h.stdout.filter(l => l.startsWith('['));
     expect(taskLines).toHaveLength(1);
     expect(taskLines[0]).toContain('Two');
   });
 
   it('filters by priority', async () => {
-    await h.run('task', 'list', '--priority=high');
+    await h.run('task', 'list', '--priority=high', '--oneline');
     const taskLines = h.stdout.filter(l => l.startsWith('['));
     expect(taskLines).toHaveLength(1);
     expect(taskLines[0]).toContain('Three');
   });
 
   it('matches any of a comma-separated --status list', async () => {
-    await h.run('task', 'list', '--status=todo,in-progress');
+    await h.run('task', 'list', '--status=todo,in-progress', '--oneline');
     const titles = h.stdout.filter(l => l.startsWith('[')).join('\n');
     expect(titles).toContain('One');
     expect(titles).toContain('Two');
@@ -396,7 +396,13 @@ updated: 2026-01-01T00:00:00.000Z
     await h.run('task', 'create', 'Theirs', '--assignee=claude');
     h.stdout.length = 0;
 
-    await h.run('task', 'list', '--assignee=greg', '--assignee=claude');
+    await h.run(
+      'task',
+      'list',
+      '--assignee=greg',
+      '--assignee=claude',
+      '--oneline',
+    );
     const titles = h.stdout.filter(l => l.startsWith('[')).join('\n');
     expect(titles).toContain('Mine');
     expect(titles).toContain('Theirs');
@@ -408,14 +414,14 @@ updated: 2026-01-01T00:00:00.000Z
     await h.run('task', 'create', 'Full stack', '--tags=ui,api');
     h.stdout.length = 0;
 
-    await h.run('task', 'list', '--tag=Ui');
+    await h.run('task', 'list', '--tag=Ui', '--oneline');
     const matchingLines = h.stdout.filter(l => l.startsWith('['));
     expect(matchingLines).toHaveLength(2);
     expect(matchingLines.join('\n')).toContain('Frontend');
     expect(matchingLines.join('\n')).toContain('Full stack');
 
     h.stdout.length = 0;
-    await h.run('task', 'list', '--tag=user-interface');
+    await h.run('task', 'list', '--tag=user-interface', '--oneline');
     expect(h.stdout.filter(l => l.startsWith('['))).toEqual([]);
   });
 
@@ -437,14 +443,21 @@ updated: 2026-01-01T00:00:00.000Z
     await h.run('task', 'create', 'Missing tag', '--tags=ui');
     h.stdout.length = 0;
 
-    await h.run('task', 'list', '--tag=UI', '--tag=Api', '--status=todo');
+    await h.run(
+      'task',
+      'list',
+      '--tag=UI',
+      '--tag=Api',
+      '--status=todo',
+      '--oneline',
+    );
 
     expect(h.stdout.filter(l => l.startsWith('['))).toEqual([
       '[todo] Todo match (todo-match)',
     ]);
 
     h.stdout.length = 0;
-    await h.run('task', 'list', '--tag=UI,Api', '--status=todo');
+    await h.run('task', 'list', '--tag=UI,Api', '--status=todo', '--oneline');
     expect(h.stdout.filter(l => l.startsWith('['))).toEqual([
       '[todo] Todo match (todo-match)',
     ]);
@@ -625,7 +638,7 @@ describe('shipbench task list availability filters', () => {
   it('--available lists default-column tasks whose dependencies are satisfied', async () => {
     const h = await availabilityHarness();
 
-    await h.run('task', 'list', '--available');
+    await h.run('task', 'list', '--available', '--oneline');
 
     expect(h.stdout.filter(line => line.startsWith('['))).toEqual([
       '[todo] Archive candidate (archive-candidate)',
@@ -637,7 +650,7 @@ describe('shipbench task list availability filters', () => {
   it('--blocked lists the inverse within the actionable column', async () => {
     const h = await availabilityHarness();
 
-    await h.run('task', 'list', '--blocked');
+    await h.run('task', 'list', '--blocked', '--oneline');
 
     expect(h.stdout.filter(line => line.startsWith('['))).toEqual([
       '[todo] Mixed blocked (mixed-blocked)',
@@ -661,7 +674,7 @@ describe('shipbench task list availability filters', () => {
       '---\ntitle: [unclosed\n---\n\nbody\n',
     );
 
-    await h.run('task', 'list', '--available');
+    await h.run('task', 'list', '--available', '--oneline');
 
     expect(h.stdout).toContain('[todo] Archive candidate (archive-candidate)');
   });
@@ -669,7 +682,13 @@ describe('shipbench task list availability filters', () => {
   it('--status overrides the actionable column', async () => {
     const h = await availabilityHarness();
 
-    await h.run('task', 'list', '--available', '--status=in-progress');
+    await h.run(
+      'task',
+      'list',
+      '--available',
+      '--status=in-progress',
+      '--oneline',
+    );
 
     expect(h.stdout.filter(line => line.startsWith('['))).toEqual([
       '[in-progress] Live prerequisite (live-prerequisite)',
@@ -713,7 +732,7 @@ describe('shipbench task list availability filters', () => {
       h.adapter.files.set(path, matter.stringify(parsed.content, parsed.data));
     }
 
-    await h.run('task', 'list', '--available', '--tag=agent');
+    await h.run('task', 'list', '--available', '--tag=agent', '--oneline');
 
     expect(h.stdout.filter(line => line.startsWith('['))).toEqual([
       '[todo] Archive candidate (archive-candidate)',
@@ -821,7 +840,7 @@ describe('--exclude-tag on task list and search', () => {
     expect(await listed('--archived', '--exclude-tag=plan')).toEqual([]);
 
     h.stdout.length = 0;
-    await h.run('task', 'list', '--exclude-tag=docs,spike');
+    await h.run('task', 'list', '--exclude-tag=docs,spike', '--oneline');
     expect(h.stdout.filter(line => line.startsWith('['))).toEqual([
       '[todo] Ship api (ship-api)',
       '[todo] Fix bug (fix-bug)',
@@ -1572,7 +1591,7 @@ describe('shipbench task list --archived', () => {
     await h.run('task', 'archive', 'archived-example');
     h.stdout.length = 0;
 
-    await h.run('task', 'list', '--archived');
+    await h.run('task', 'list', '--archived', '--oneline');
 
     expect(h.stdout[0]).toBe('Archived tasks:');
     expect(h.stdout[1]).toBe('[todo] Archived example (archived-example)');

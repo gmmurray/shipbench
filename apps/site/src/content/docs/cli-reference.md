@@ -445,6 +445,7 @@ Lists live tasks in board order. Configured columns follow `config.columns`; tas
 | `--blocked` | Return tasks in the actionable column with at least one unsatisfied dependency. |
 | `--limit <n>` | Return at most `n` tasks. `0` returns none. |
 | `--archived` | List archived tasks instead of live tasks. |
+| `--oneline` | Print one `[status] title (slug)` line per task, without grouping. Conflicts with `--json`. |
 | `--json` | Emit machine-readable JSON. |
 | `--include-body` | With `--json`, add each description and parsed Updates. |
 
@@ -458,6 +459,29 @@ shipbench task list --status todo,in-progress --json
 shipbench task list --tag backend --tag auth --json
 shipbench task list --tag backend,auth --json
 shipbench task list --available --exclude-tag plan,spike --json
+```
+
+#### Text output
+
+Text output groups tasks under their columns, as a Markdown list you can paste into a chat or an issue:
+
+```text
+To Do (2)
+- Build API — flagged: Needs a decision
+- Build client
+
+In Progress (0)
+
+Done (12, list with --status done)
+```
+
+With no filters and no `--limit`, the done column shows only its count. `--available`, `--blocked`, and `--archived` print one list under one heading, because their order isn't column order; each task names its column when the list spans more than one.
+
+This view leaves out slugs. Use `--oneline` to see them or to search the output with a tool like `grep`, and `--json` for scripts and agents:
+
+```text
+[todo] Build API (build-api) — flagged: Needs a decision
+[todo] Build client (build-client)
 ```
 
 #### Available and blocked work
@@ -517,7 +541,7 @@ Without `--include-body`, JSON remains compact:
 
 `related` is the field as the file writes it. `related_tasks` resolves associations in both directions: `direction` is `outgoing` when this file names the other task, `incoming` when only the other file names this one, and `both` when each names the other, which is listed once. Each entry carries the target's `title` and `status`, and `archived` says whether it lives in `tasks/archive/`. A target matching no task file has a `null` title and status and `archived: false`.
 
-`unreadable` lists task files whose frontmatter does not parse, such as a hand edit that repeats a key. Each entry has `slug`, `path`, and `reason`, which names the file line where it can; `--include-body` adds the file's raw `content`. These files have no status or fields, so filters, `--available`, and `--limit` never remove them, and text output prints each one as an `[unreadable]` line after the tasks. The command still exits `0`: the read succeeded, and the broken file is in the output. `task get` on such a file fails and names the file.
+`unreadable` lists task files whose frontmatter does not parse, such as a hand edit that repeats a key. Each entry has `slug`, `path`, and `reason`, which names the file line where it can; `--include-body` adds the file's raw `content`. These files have no status or fields, so filters, `--available`, and `--limit` never remove them, and text output lists them under an `Unreadable` heading, or as `[unreadable]` lines with `--oneline`. The command still exits `0`: the read succeeded, and the broken file is in the output. `task get` on such a file fails and names the file.
 
 `position` is zero-based within the task's column and is computed before filters or availability ranking. `--include-body` adds `body` and `comments` to each task. `--archived --json` adds `"archived": true` at the top level and omits `position` because archived tasks have no board placement.
 

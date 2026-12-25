@@ -113,10 +113,14 @@ shipbench task list
 ```
 
 ```text
-[todo] Categorize expenses by payee (categorize-expenses-by-payee)
-[todo] Add a monthly summary (add-a-monthly-summary)
-[todo] Chart monthly spending (chart-monthly-spending)
-[done] Import bank CSV exports (import-bank-csv-exports)
+To Do (3)
+- Categorize expenses by payee
+- Add a monthly summary
+- Chart monthly spending
+
+In Progress (0)
+
+Done (1, list with --status done)
 ```
 
 Two more queries split the `todo` column into what can start and what's waiting:
@@ -126,8 +130,9 @@ shipbench task list --available
 ```
 
 ```text
-[todo] Add a monthly summary (add-a-monthly-summary)
-[todo] Categorize expenses by payee (categorize-expenses-by-payee)
+Available (2)
+- Add a monthly summary
+- Categorize expenses by payee
 ```
 
 ```bash
@@ -135,10 +140,11 @@ shipbench task list --blocked
 ```
 
 ```text
-[todo] Chart monthly spending (chart-monthly-spending)
+Blocked (1)
+- Chart monthly spending
 ```
 
-`--available` lists tasks whose dependencies are all done, ranked by priority and then age. The chart is blocked because the summary isn't done yet. `shipbench task get chart-monthly-spending` shows its `depends_on`, and `shipbench task graph` shows the whole dependency graph. `shipbench board` shows the same state as columns in your browser.
+`--available` lists tasks whose dependencies are all done, ranked by priority and then age. The chart is blocked because the summary isn't done yet. `shipbench task list --oneline` adds each task's slug, the name other commands take: `shipbench task get chart-monthly-spending` shows its `depends_on`, and `shipbench task graph` shows the whole dependency graph. `shipbench board` shows the same state as columns in your browser.
 
 Without the task files, you'd have the commit log and the code. The log says the import happened, and the code says expenses carry the posting date. Neither says what was planned next or what's waiting on what, so you'd have to remember both.
 
