@@ -1,9 +1,13 @@
 import { DEFAULT_CONFIG } from './defaults.js';
 import type {
   BoardLayout,
+  ConfigChanges,
+  ConfigFile,
+  ConfigUpdateResult,
   LoadConfigOptions,
   ReadableStorageAdapter,
   ShipbenchConfig,
+  StorageAdapter,
 } from './types.js';
 
 const CONFIG_PATH = '.shipbench/config.json';
@@ -97,6 +101,28 @@ function deepMerge<T extends object>(defaults: T, overrides: Partial<T>): T {
 }
 
 /**
+ * The user's config over `DEFAULT_CONFIG`, without layout: `layout` is left as
+ * the default `{}` for the caller to resolve.
+ */
+function mergeWithDefaults(
+  userConfig: Partial<ShipbenchConfig>,
+): ShipbenchConfig {
+  const { layout: _layout, ...configOverrides } = userConfig;
+  // Clone defaults so callers can mutate the result without poisoning the
+  // shared DEFAULT_CONFIG reference.
+  const config = deepMerge(structuredClone(DEFAULT_CONFIG), configOverrides);
+
+  if (!Object.hasOwn(userConfig, 'default_column')) {
+    const firstColumn = Array.isArray(config.columns)
+      ? config.columns[0]
+      : null;
+    config.default_column = firstColumn?.id ?? DEFAULT_CONFIG.default_column;
+  }
+
+  return config;
+}
+
+/**
  * How far config resolution got. `unreadable` means config.json is not a JSON
  * object; `invalid` means it is one, but the merged result fails
  * {@link validateConfig}, with one entry in `errors` per problem.
@@ -138,17 +164,7 @@ export async function resolveConfig(
   const userConfig = parsedConfig as Partial<ShipbenchConfig>;
   const layoutRaw = await adapter.readFileIfExists(LAYOUT_PATH);
   const legacyLayout = userConfig.layout;
-  const { layout: _layout, ...configOverrides } = userConfig;
-  // Clone defaults so callers can mutate the result without poisoning the
-  // shared DEFAULT_CONFIG reference.
-  const config = deepMerge(structuredClone(DEFAULT_CONFIG), configOverrides);
-
-  if (!Object.hasOwn(userConfig, 'default_column')) {
-    const firstColumn = Array.isArray(config.columns)
-      ? config.columns[0]
-      : null;
-    config.default_column = firstColumn?.id ?? DEFAULT_CONFIG.default_column;
-  }
+  const config = mergeWithDefaults(userConfig);
 
   // Layout is sanitized against the columns that just landed above, so a
   // column rename that leaves layout.json pointing at a dead id degrades
@@ -331,4 +347,124 @@ export function validateConfig(config: ShipbenchConfig): string[] {
   }
 
   return errors;
+}
+
+/** A config edit that core refused: a key it may not change, or an invalid result. */
+export class ConfigUpdateError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ConfigUpdateError';
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * The keys {@link updateConfig} may change, each mapped to the nested keys it
+ * may change, or `null` for a plain value.
+ */
+const EDITABLE_CONFIG_KEYS: Readonly<Record<string, readonly string[] | null>> =
+  {
+    name: null,
+    done_display: ['max'],
+    handoff: ['task', 'next'],
+  };
+
+function assertEditableChanges(
+  changes: unknown,
+): asserts changes is ConfigChanges {
+  if (!isRecord(changes)) {
+    throw new ConfigUpdateError('Config changes must be an object.');
+  }
+  const refuse = (key: string) =>
+    new ConfigUpdateError(
+      `"${key}" can't be changed here, because tasks depend on it or it isn't a setting. Edit ${CONFIG_PATH} directly.`,
+    );
+  for (const [key, value] of Object.entries(changes)) {
+    if (!Object.hasOwn(EDITABLE_CONFIG_KEYS, key)) throw refuse(key);
+    const nested = EDITABLE_CONFIG_KEYS[key];
+    if (nested === null || value === undefined) continue;
+    if (!isRecord(value)) {
+      throw new ConfigUpdateError(`"${key}" must be an object.`);
+    }
+    for (const innerKey of Object.keys(value)) {
+      if (!nested.includes(innerKey)) throw refuse(`${key}.${innerKey}`);
+    }
+  }
+}
+
+/** `config.json` as written, before defaults merge in. */
+export async function readConfigFile(
+  adapter: ReadableStorageAdapter,
+): Promise<ConfigFile> {
+  const parsed = JSON.parse(await adapter.readFile(CONFIG_PATH)) as unknown;
+  if (!isRecord(parsed)) {
+    throw new ConfigUpdateError('Config must contain a JSON object.');
+  }
+  return parsed;
+}
+
+// A template given as text keeps the form the file already uses, so an edit
+// never turns someone's readable array into one long escaped string.
+function storedTemplate(current: unknown, next: unknown): unknown {
+  if (typeof next !== 'string') return next;
+  const asLines =
+    Array.isArray(current) || (current === undefined && next.includes('\n'));
+  return asLines ? next.split('\n') : next;
+}
+
+/**
+ * Writes the settings no task depends on to `config.json`: `name`,
+ * `done_display.max`, and the handoff templates. Any other key is rejected,
+ * so a host can't use this to rename a column out from under its tasks.
+ *
+ * The file is read just before writing and only the given keys change, so a
+ * partial config stays partial, unknown keys survive, and a hand edit made to
+ * another block since the caller last read is kept. A value equal to its
+ * default is written as given. The merged result must pass
+ * {@link validateConfig}, or nothing is written.
+ */
+export async function updateConfig(
+  adapter: StorageAdapter,
+  changes: ConfigChanges,
+): Promise<ConfigUpdateResult> {
+  assertEditableChanges(changes);
+
+  const file = await readConfigFile(adapter);
+  const before = JSON.stringify(file);
+
+  if (changes.name !== undefined) file.name = changes.name;
+  for (const block of ['done_display', 'handoff'] as const) {
+    const blockChanges = changes[block] as Record<string, unknown> | undefined;
+    if (!blockChanges) continue;
+    const current = isRecord(file[block]) ? file[block] : {};
+    const next = { ...current };
+    let changed = false;
+    for (const [key, value] of Object.entries(blockChanges)) {
+      if (value === undefined) continue;
+      next[key] =
+        block === 'handoff' ? storedTemplate(current[key], value) : value;
+      changed = true;
+    }
+    if (changed) file[block] = next;
+  }
+
+  const errors = validateConfig({
+    ...mergeWithDefaults(file as Partial<ShipbenchConfig>),
+    layout: {},
+  });
+  if (errors.length > 0) {
+    throw new ConfigUpdateError(
+      `Invalid ShipBench config: ${errors.join(' ')}`,
+    );
+  }
+
+  // An edit that changes nothing leaves the file's own formatting alone.
+  if (JSON.stringify(file) !== before) {
+    await adapter.writeFile(CONFIG_PATH, `${JSON.stringify(file, null, 2)}\n`);
+  }
+
+  return { config: await loadConfig(adapter), file };
 }

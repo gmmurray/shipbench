@@ -1,6 +1,8 @@
 import type {
   BoardAPI,
   BoardLayout,
+  ConfigChanges,
+  ConfigFile,
   ShipbenchConfig,
   Task,
   TaskFrontmatter,
@@ -8,6 +10,7 @@ import type {
   TaskValidationWarning,
   UnreadableTaskFile,
 } from '@shipbench/core';
+import type { HandoffKind } from '@shipbench/core/handoff';
 // Values come from the pure `layout` subpath, never the barrel: the barrel
 // re-exports FsAdapter, which imports `node:fs` and cannot be bundled for the
 // browser. See AGENTS.md on the core/board boundary.
@@ -76,7 +79,8 @@ export type Navigation =
       fromHost?: boolean;
     }
   | { to: 'host-back'; steps: number }
-  | { to: 'archive' };
+  | { to: 'archive' }
+  | { to: 'settings'; template: HandoffKind | null };
 
 export interface BoardState {
   /**
@@ -92,11 +96,26 @@ export interface BoardState {
    */
   resolveRepoLink: ((repoRelativePath: string) => string | null) | null;
   config: ShipbenchConfig | null;
+  /**
+   * `config.json` as written, when the host provides `getConfigFile`. The
+   * settings view uses it to tell a value the file sets from a default.
+   */
+  configFile: ConfigFile | null;
+  /** The host can write settings: it has `updateConfig` and is not read-only. */
+  canEditConfig: boolean;
   tasks: Task[];
   warnings: TaskValidationWarning[];
   /** Live task files whose frontmatter did not parse, shown as broken cards. */
   unreadable: UnreadableTaskFile[];
   archiveViewOpen: boolean;
+  settingsViewOpen: boolean;
+  /**
+   * The task open when settings opened, which the `task` template previews
+   * with. `null` when settings opened from the board.
+   */
+  settingsPreviewSlug: string | null;
+  /** The template settings opened to, from a handoff control's link. */
+  settingsTemplate: HandoffKind | null;
   archivedTasks: Task[] | null;
   /**
    * Every archive file's slug, from the live read. Lets a `related` target read
@@ -152,6 +171,11 @@ export interface BoardState {
   unarchiveTask: (slug: string) => Promise<void>;
   openArchive: () => void;
   closeArchive: () => void;
+  /** Opens settings, scrolled to `template` when a handoff control asked. */
+  openSettings: (template?: HandoffKind) => void;
+  closeSettings: () => void;
+  /** Writes settings through the host. Resolves false when the write failed. */
+  updateConfig: (changes: ConfigChanges) => Promise<boolean>;
   loadArchivedTasks: () => Promise<void>;
   deleteTask: (slug: string) => Promise<void>;
   /** Opens a task from the board, or the board itself, starting a new trail. */
@@ -243,10 +267,15 @@ export function createBoardStore(
       ? path => api.resolveRepoLink?.(path) ?? null
       : null,
     config: null,
+    configFile: null,
+    canEditConfig: !api.readOnly && Boolean(api.updateConfig),
     tasks: [],
     warnings: [],
     unreadable: [],
     archiveViewOpen: false,
+    settingsViewOpen: false,
+    settingsPreviewSlug: null,
+    settingsTemplate: null,
     archivedTasks: null,
     archivedSlugs: [],
     archiveWarnings: [],
@@ -269,15 +298,17 @@ export function createBoardStore(
       set({ isSyncing: true });
 
       try {
-        const [config, taskResult] = await Promise.all([
+        const [config, taskResult, configFile] = await Promise.all([
           api.getConfig(),
           api.listTasks(),
+          api.getConfigFile?.() ?? null,
         ]);
 
         if (pendingMutations.size > 0) readSuppressed = true;
 
         set(state => ({
           ...mergeServerRead(state, config, taskResult, pendingMutations),
+          configFile,
           lastSyncedAt: Date.now(),
           isSyncing: false,
           hasLoaded: true,
@@ -754,6 +785,28 @@ export function createBoardStore(
 
     closeArchive: () => set({ archiveViewOpen: false }),
 
+    openSettings: template => {
+      navigate({ to: 'settings', template: template ?? null });
+    },
+
+    closeSettings: () => set({ settingsViewOpen: false }),
+
+    updateConfig: async changes => {
+      if (!get().canEditConfig || !api.updateConfig) return false;
+      try {
+        const { config, file } = await api.updateConfig(changes);
+        // Layout is not a setting; the next read brings any change to it.
+        set(state => ({
+          config: { ...config, layout: state.config?.layout ?? config.layout },
+          configFile: file,
+        }));
+        return true;
+      } catch (error) {
+        toast.error(`Settings not saved: ${errorMessage(error)}`);
+        return false;
+      }
+    },
+
     loadArchivedTasks: async () => {
       if (get().readOnly) return;
       set({ isArchiveLoading: true, archiveLoadError: null });
@@ -964,15 +1017,36 @@ export function createBoardStore(
           // The host can move between a task and the board while the archive
           // is open, which the board's own controls never do.
           ...(navigation.fromHost ? { archiveViewOpen: false } : {}),
+          settingsViewOpen: false,
         },
         navigation.report,
+      );
+      return;
+    }
+    if (navigation.to === 'settings') {
+      // Like the archive, settings has no place in the host's history.
+      setLocation(
+        {
+          settingsViewOpen: true,
+          settingsPreviewSlug: store.getState().selectedTaskSlug,
+          settingsTemplate: navigation.template,
+          archiveViewOpen: false,
+          selectedTaskSlug: null,
+          taskTrail: [],
+        },
+        'push',
       );
       return;
     }
     // The archive has no place of its own in the host's history: leaving a
     // task for it is reported as going to the board.
     setLocation(
-      { archiveViewOpen: true, selectedTaskSlug: null, taskTrail: [] },
+      {
+        archiveViewOpen: true,
+        settingsViewOpen: false,
+        selectedTaskSlug: null,
+        taskTrail: [],
+      },
       'push',
     );
     const state = store.getState();

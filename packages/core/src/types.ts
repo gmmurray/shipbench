@@ -1,4 +1,4 @@
-import type { HandoffConfig } from './handoff.js';
+import type { HandoffConfig, HandoffTemplate } from './handoff.js';
 
 // ── Storage Adapter ──────────────────────────────────────────────
 
@@ -75,6 +75,35 @@ export interface ShipbenchConfig {
    */
   handoff?: HandoffConfig;
   layout: BoardLayout;
+}
+
+/**
+ * `config.json` as written: the parsed object before defaults merge in. Lets a
+ * reader tell a value the file sets from one it falls back to.
+ */
+export type ConfigFile = Record<string, unknown>;
+
+/**
+ * The settings `updateConfig` may change: the ones no task depends on. Columns,
+ * priorities, and custom fields stay out, because changing them can leave task
+ * files naming values that no longer exist. An omitted key is left as it is.
+ */
+export interface ConfigChanges {
+  name?: string;
+  done_display?: { max?: number };
+  /**
+   * A template given as one string is stored in the form the file already
+   * uses: lines when the file holds an array, a string when it holds a string.
+   * A template the file doesn't set yet is stored as lines when it spans more
+   * than one.
+   */
+  handoff?: { task?: HandoffTemplate; next?: HandoffTemplate };
+}
+
+/** What a config edit leaves behind: the resolved config and the file as written. */
+export interface ConfigUpdateResult {
+  config: ShipbenchConfig;
+  file: ConfigFile;
 }
 
 /**
@@ -287,4 +316,16 @@ export interface BoardAPI {
    * paths rather than dead anchors.
    */
   resolveRepoLink?(repoRelativePath: string): string | null;
+  /**
+   * `config.json` as written, so the Board's settings view can mark each value
+   * as set in the file or a default. Optional: without it the view shows the
+   * effective values with no source.
+   */
+  getConfigFile?(): Promise<ConfigFile>;
+  /**
+   * Write the settings no task depends on (see {@link ConfigChanges}) to
+   * `config.json`. Optional: a host without it, or a `readOnly` host, gets a
+   * read-only settings view.
+   */
+  updateConfig?(changes: ConfigChanges): Promise<ConfigUpdateResult>;
 }

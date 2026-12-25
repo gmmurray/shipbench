@@ -12,6 +12,8 @@ import {
   ArchiveBlockedError,
   addComment,
   archiveTask,
+  type ConfigChanges,
+  ConfigUpdateError,
   createTask,
   deleteComment,
   deleteTask,
@@ -19,11 +21,13 @@ import {
   listArchivedTasks,
   listTasks,
   loadConfig,
+  readConfigFile,
   reorderTask,
   type StorageAdapter,
   type TaskFrontmatter,
   UnreadableTaskError,
   unarchiveTask,
+  updateConfig,
   updateTask,
 } from '@shipbench/core';
 import { CONFIG_PATH } from './tui/paths.js';
@@ -85,6 +89,7 @@ function isValidationError(error: unknown): boolean {
 
 function coreErrorStatus(error: unknown): number {
   if (error instanceof UnreadableTaskError) return 422;
+  if (error instanceof ConfigUpdateError) return 400;
   if (isNotFoundError(error)) return 404;
   if (error instanceof ArchiveBlockedError) return 409;
   if (isValidationError(error)) return 400;
@@ -304,6 +309,22 @@ export function createBoardRequestHandler(
 
     if (req.method === 'GET' && url.pathname === '/api/config') {
       sendJson(res, 200, await loadServerConfig());
+      return;
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/config/file') {
+      sendJson(res, 200, await readConfigFile(adapter));
+      return;
+    }
+
+    // Core decides which keys may change, so the body passes through as is.
+    if (req.method === 'PATCH' && url.pathname === '/api/config') {
+      const body = await readJson(req);
+      sendJson(
+        res,
+        200,
+        await updateConfig(adapter, body.changes as ConfigChanges),
+      );
       return;
     }
 

@@ -57,6 +57,18 @@ Column IDs are the valid values for a task's `status`; labels are display text. 
 
 `config.json` may be partial. Readers deep-merge it over the built-in defaults, so you may omit blocks you do not customize. Arrays such as `columns` and `priority.values` define the complete configured list, so include every value you want to keep when replacing them.
 
+### Changing settings
+
+The board's **Settings** view, in its header, shows every value the project uses and whether `config.json` sets it or it falls back to a default. Some settings can be edited there:
+
+- `handoff.task` and `handoff.next`, with a live preview of the text they copy
+- `name`
+- `done_display.max`
+
+An edit from the board writes only that key to `config.json`. It leaves the rest of the file as you wrote it, including keys ShipBench doesn't read. The change sits in your working tree like any other edit, ready for you to review and commit.
+
+Columns, `default_column`, `done_column`, priorities, and custom fields are shown but not editable from the board. Task files name those values, so renaming or removing one can leave tasks uncategorized or failing validation. Change them in `config.json` and update the tasks that use them.
+
 ### Handoff templates
 
 `handoff` holds the text the board and [`shipbench task handoff`](/docs/cli-reference/#shipbench-task-handoff) copy when you hand work to someone. There are two:

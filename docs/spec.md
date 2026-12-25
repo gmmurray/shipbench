@@ -118,6 +118,8 @@ Defines the project board structure. ShipBench provides sensible defaults — th
 
 **`handoff`.** The text the Board and `shipbench task handoff` copy when the owner hands work to someone: an agent, a person, or a future self. There are two fixed kinds. `task` hands over one task and fills `{{slug}}`, `{{title}}`, `{{path}}` (the task file, relative to the directory holding `.shipbench/`), `{{status}}`, and `{{priority}}` (empty when the task has none). `next` sends someone to find their next task and fills `{{query}}`, a `shipbench task list --available … --json` command narrowed by whatever filters the caller passed (`task search` when a search query is part of it). A template is a string or an array of strings joined with newlines, since JSON has no multi-line strings. Each kind deep-merges separately, so a config may set one and keep the other's default. A placeholder the kind does not fill is copied as written, so a typo shows in the pasted text instead of failing the copy; `validate` warns about it. The defaults point at `.shipbench/AGENTS.md` and the task file instead of restating them, and name no column ID, so no config edit can make them wrong. Rendering lives in the pure `@shipbench/core/handoff` subpath, so the Board's copy controls and the CLI produce the same text for the same input: "Copy handoff" in the Board's detail view renders `task`, and "Next handoff" in the header renders `next` with the board's search and flagged filter as its query. How much a template asks of its reader (what to read first, whether to claim, what "done" means) is each project's call. The scaffolded `AGENTS.md` does not mention handoffs: a handoff is the owner's message, not something an agent looks up.
 
+**Who edits it.** `config.json` is human-owned: the file is the editor, and there is no CLI command that writes it. The one exception is the Board's settings view (see [docs/board/design.md](board/design.md#settings)), which writes through core's `updateConfig` and only to the keys no task depends on: `name`, `done_display.max`, and `handoff.task` / `handoff.next`. Core enforces that list, rejecting any other key, so a host can't rename a column out from under its tasks. The write re-reads the file just before writing and replaces only the given keys, so a partial config stays partial, unknown keys survive, and a hand edit to another block isn't lost. A template given as text keeps the form the file already uses (an array of lines or a string); a new multi-line template is stored as lines. Columns, priorities, and custom fields stay file-only, because changing them means moving task values along with the config.
+
 **`priority`.** Available priority values and the default. Custom fields in `schema.custom_fields` allow projects to extend frontmatter without modifying the core schema (shape TBD as needs emerge).
 
 #### layout.json
@@ -271,7 +273,7 @@ Batch methods are required on all adapters; their implementation can be trivial 
 - Enforce schema constraints (valid statuses, required fields, slug uniqueness, no empty titles, valid priorities).
 - **Slug generation** with Unicode normalization and collision handling.
 - **Layout management** — `reorderTask` writes both the task file (when status changes) and `layout.json`; `deleteTask` prunes the slug from every column. Modern layout writes leave `config.json` byte-identical, while the first legacy write removes only `config.layout`. Layout writes never retain an entry for `done_column`, whose order is derived from task timestamps.
-- Provide the programmatic API (`createTask`, `updateTask`, `moveTask`, `reorderTask`, `deleteTask`, `listTasks`, `loadConfig`, `validateConfig`, `validateProject`, `initProject`) that all consumers build on.
+- Provide the programmatic API (`createTask`, `updateTask`, `moveTask`, `reorderTask`, `deleteTask`, `listTasks`, `loadConfig`, `validateConfig`, `readConfigFile`, `updateConfig`, `validateProject`, `initProject`) that all consumers build on.
 
 **Validation behavior:**
 
@@ -336,6 +338,13 @@ interface BoardAPI {
   // Optional — implemented by the CLI's local server. Hosts without a
   // change feed omit it.
   onTasksChanged?(callback: () => void): () => void;
+
+  // Optional — config.json as written, so the settings view can tell a value
+  // the file sets from a default. Without it, values show with no source.
+  getConfigFile?(): Promise<ConfigFile>;
+  // Optional — writes the settings no task depends on. Without it, or in a
+  // readOnly host, the settings view is read-only.
+  updateConfig?(changes: ConfigChanges): Promise<ConfigUpdateResult>;
 }
 ```
 
@@ -349,6 +358,7 @@ interface BoardAPI {
 - Removes drag affordances; cards open detail on click.
 - Hides the delete action.
 - Hides the archive action, undo, and archive view.
+- Shows the settings view read-only.
 
 The mutation methods can still be implemented (or stubbed to reject) — the Board simply won't call them.
 

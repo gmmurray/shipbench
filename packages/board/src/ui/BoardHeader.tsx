@@ -12,8 +12,10 @@ import {
   RxCopy,
   RxCross2,
   RxExclamationTriangle,
+  RxGear,
   RxLockClosed,
   RxMagnifyingGlass,
+  RxPencil1,
   RxUpdate,
 } from 'react-icons/rx';
 import { useBoardStore } from '../store/BoardStoreProvider.js';
@@ -43,6 +45,9 @@ export function BoardHeader({
   const selectTask = useBoardStore(state => state.selectTask);
   const openArchive = useBoardStore(state => state.openArchive);
   const closeArchive = useBoardStore(state => state.closeArchive);
+  const settingsViewOpen = useBoardStore(state => state.settingsViewOpen);
+  const openSettings = useBoardStore(state => state.openSettings);
+  const closeSettings = useBoardStore(state => state.closeSettings);
   const refresh = useBoardStore(state => state.refresh);
   const isSyncing = useBoardStore(state => state.isSyncing);
   const lastSyncedAt = useBoardStore(state => state.lastSyncedAt);
@@ -114,6 +119,9 @@ export function BoardHeader({
   };
 
   const projectName = config?.name ?? '';
+  // Search and the board's filters narrow tasks, which neither the archive nor
+  // settings shows.
+  const boardControls = !archiveViewOpen && !settingsViewOpen;
 
   return (
     <header
@@ -133,17 +141,18 @@ export function BoardHeader({
           ) : null}
           <BreadcrumbSegment
             label="Tasks"
-            isCurrent={!selectedTaskSlug && !archiveViewOpen}
+            isCurrent={!selectedTaskSlug && boardControls}
             onClick={() => {
               closeArchive();
+              closeSettings();
               selectTask(null);
             }}
           />
-          {archiveViewOpen ? (
+          {archiveViewOpen || settingsViewOpen ? (
             <>
               <Separator />
               <span aria-current="page" className="truncate text-sb-frosted">
-                Archive
+                {archiveViewOpen ? 'Archive' : 'Settings'}
               </span>
             </>
           ) : selectedTaskSlug ? (
@@ -157,7 +166,7 @@ export function BoardHeader({
         </nav>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          {archiveViewOpen ? null : (
+          {boardControls ? (
             <div className="relative min-w-0 sm:w-80">
               <RxMagnifyingGlass
                 aria-hidden="true"
@@ -183,9 +192,9 @@ export function BoardHeader({
                 </button>
               ) : null}
             </div>
-          )}
+          ) : null}
 
-          {archiveViewOpen || (flaggedCount === 0 && !flaggedOnly) ? null : (
+          {!boardControls || (flaggedCount === 0 && !flaggedOnly) ? null : (
             <button
               aria-pressed={flaggedOnly}
               className={`inline-flex h-9 items-center justify-center gap-2 rounded border px-3 font-mono text-[11px] transition-colors hover:border-sb-silver hover:bg-sb-surface2 hover:text-sb-frosted ${
@@ -205,23 +214,34 @@ export function BoardHeader({
             </button>
           )}
 
-          {archiveViewOpen || selectedTaskSlug || !config ? null : (
-            <button
-              className="inline-flex h-9 items-center justify-center gap-2 rounded border border-sb-iron bg-transparent px-3 font-mono text-[11px] text-sb-silver transition-colors hover:border-sb-silver hover:bg-sb-surface2 hover:text-sb-frosted"
-              type="button"
-              title="Copy this project's handoff for finding the next task, narrowed by the search and filters shown"
-              onClick={() =>
-                void copyHandoff(
-                  renderNextHandoff(config, {
-                    search: searchQuery,
-                    flagged: flaggedOnly,
-                  }),
-                )
-              }
-            >
-              <RxCopy aria-hidden="true" className="h-3.5 w-3.5" />
-              Next handoff
-            </button>
+          {!boardControls || selectedTaskSlug || !config ? null : (
+            <div className="inline-flex h-9">
+              <button
+                className="inline-flex items-center justify-center gap-2 rounded-l border border-sb-iron bg-transparent px-3 font-mono text-[11px] text-sb-silver transition-colors hover:border-sb-silver hover:bg-sb-surface2 hover:text-sb-frosted"
+                type="button"
+                title="Copy this project's handoff for finding the next task, narrowed by the search and filters shown"
+                onClick={() =>
+                  void copyHandoff(
+                    renderNextHandoff(config, {
+                      search: searchQuery,
+                      flagged: flaggedOnly,
+                    }),
+                  )
+                }
+              >
+                <RxCopy aria-hidden="true" className="h-3.5 w-3.5" />
+                Next handoff
+              </button>
+              <button
+                aria-label="Next handoff template"
+                className="-ml-px inline-flex items-center justify-center rounded-r border border-sb-iron bg-transparent px-2.5 text-sb-silver transition-colors hover:border-sb-silver hover:bg-sb-surface2 hover:text-sb-frosted"
+                type="button"
+                title="See or change the template this handoff copies"
+                onClick={() => openSettings('next')}
+              >
+                <RxPencil1 aria-hidden="true" className="h-3.5 w-3.5" />
+              </button>
+            </div>
           )}
 
           {readOnly ? (
@@ -244,6 +264,20 @@ export function BoardHeader({
               Archive
             </button>
           )}
+
+          <button
+            aria-pressed={settingsViewOpen}
+            className={`inline-flex h-9 items-center justify-center gap-2 rounded border px-3 font-mono text-[11px] transition-colors hover:border-sb-silver hover:bg-sb-surface2 hover:text-sb-frosted ${
+              settingsViewOpen
+                ? 'border-sb-silver bg-sb-surface2 text-sb-frosted'
+                : 'border-sb-iron bg-transparent text-sb-silver'
+            }`}
+            type="button"
+            onClick={() => openSettings()}
+          >
+            <RxGear aria-hidden="true" className="h-3.5 w-3.5" />
+            Settings
+          </button>
 
           <button
             className="inline-flex h-9 items-center justify-center gap-2 rounded border border-sb-iron bg-transparent px-3 font-mono text-[11px] text-sb-silver transition-colors hover:border-sb-silver hover:bg-sb-surface2 hover:text-sb-frosted disabled:cursor-not-allowed disabled:opacity-40"

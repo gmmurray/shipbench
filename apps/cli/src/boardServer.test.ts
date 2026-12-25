@@ -291,6 +291,52 @@ describe('board REST API', () => {
     expect(invalidIndex.body.error).toMatch(/non-negative integer/i);
   });
 
+  it('serves config.json as written and edits only the settings tasks do not depend on', async () => {
+    const fixture = await makeFixture();
+    const server = await startFixture(fixture);
+    const before = JSON.parse(
+      await fixture.adapter.readFile('.shipbench/config.json'),
+    ) as Record<string, unknown>;
+
+    const file = await json<Record<string, unknown>>(
+      server,
+      '/api/config/file',
+    );
+    expect(file.response.status).toBe(200);
+    expect(file.body).toEqual(before);
+
+    const updated = await json<{
+      config: { name: string; handoff: { next: string } };
+      file: Record<string, unknown>;
+    }>(
+      server,
+      '/api/config',
+      jsonInit(
+        { changes: { name: 'Renamed', handoff: { next: 'Run {{query}}.' } } },
+        'PATCH',
+      ),
+    );
+    expect(updated.response.status).toBe(200);
+    expect(updated.body.config.name).toBe('Renamed');
+    expect(updated.body.config.handoff.next).toBe('Run {{query}}.');
+    const written = JSON.parse(
+      await fixture.adapter.readFile('.shipbench/config.json'),
+    ) as Record<string, unknown>;
+    expect(written).toEqual(updated.body.file);
+    expect(written.columns).toEqual(before.columns);
+
+    const refused = await json<{ error: string }>(
+      server,
+      '/api/config',
+      jsonInit({ changes: { columns: [] } }, 'PATCH'),
+    );
+    expect(refused.response.status).toBe(400);
+    expect(refused.body.error).toMatch(/"columns" can't be changed here/);
+    expect(
+      JSON.parse(await fixture.adapter.readFile('.shipbench/config.json')),
+    ).toEqual(written);
+  });
+
   it('serves an empty layout when layout.json is absent', async () => {
     const fixture = await makeFixture();
     await fixture.adapter.deleteFile('.shipbench/layout.json');
@@ -478,6 +524,24 @@ describe('board watcher SSE', () => {
     await fixture.adapter.writeFile(
       '.shipbench/layout.json',
       '{"todo":["welcome-to-shipbench"]}\n',
+    );
+
+    await expect(eventPromise).resolves.toBeUndefined();
+  });
+
+  it('emits an event when config.json changes on disk', async () => {
+    const fixture = await makeFixture();
+    const server = await startFixture(fixture, true);
+    const events = await fetch(`${server.url}api/events`);
+    expect(events.status).toBe(200);
+
+    const eventPromise = waitForSseEvent(events);
+    const config = JSON.parse(
+      await fixture.adapter.readFile('.shipbench/config.json'),
+    ) as Record<string, unknown>;
+    await fixture.adapter.writeFile(
+      '.shipbench/config.json',
+      `${JSON.stringify({ ...config, name: 'Edited by hand' }, null, 2)}\n`,
     );
 
     await expect(eventPromise).resolves.toBeUndefined();
