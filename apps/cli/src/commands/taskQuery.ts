@@ -15,13 +15,13 @@ import {
   type TaskDependencyQuery,
   type TaskDependencyQueryNode,
   taskFileSlugs,
-  taskFlag,
   type UnreadableTaskFile,
   unreadableUpdatesWarning,
 } from '@shipbench/core';
 import { type Command, InvalidArgumentError, Option } from 'commander';
 import { type CommandContext, taskJson } from './context.js';
 import { accumulateCommaList, parseNonNegativeInteger } from './options.js';
+import { flagSuffix, formatTaskList } from './taskListText.js';
 
 /**
  * The multi-value filter rule, shared by `task list` and `task search`:
@@ -140,13 +140,6 @@ function taskMatchesFilters(
     return false;
   }
   return filters.tags.every(wanted => taskTags.includes(wanted.toLowerCase()));
-}
-
-/** Appended to a task's one-line text form, so a flag is never missed in a list. */
-function flagSuffix(task: Task): string {
-  const flag = taskFlag(task);
-  if (!flag) return '';
-  return flag.reason ? ` — flagged: ${flag.reason}` : ' — flagged';
 }
 
 function parsePositiveInteger(value: string): number {
@@ -403,6 +396,12 @@ export function registerTaskQueries(task: Command, ctx: CommandContext): void {
       parseNonNegativeInteger,
     )
     .option('--archived', 'List archived tasks instead of live tasks')
+    .addOption(
+      new Option(
+        '--oneline',
+        'One line per task: [status] title (slug), without grouping',
+      ).conflicts('json'),
+    )
     .option('--json', 'Emit machine-readable JSON instead of text')
     .option(
       '--include-body',
@@ -447,13 +446,12 @@ export function registerTaskQueries(task: Command, ctx: CommandContext): void {
             });
       }
 
-      const filtered = candidates
-        .filter(t =>
-          taskMatchesFilters(t, filters, {
-            ignoreStatus: Boolean(raw.available || raw.blocked),
-          }),
-        )
-        .slice(0, raw.limit);
+      const matched = candidates.filter(t =>
+        taskMatchesFilters(t, filters, {
+          ignoreStatus: Boolean(raw.available || raw.blocked),
+        }),
+      );
+      const filtered = matched.slice(0, raw.limit);
 
       if (raw.json) {
         // An association is visible from either side, so resolving it needs
@@ -498,13 +496,42 @@ export function registerTaskQueries(task: Command, ctx: CommandContext): void {
         return;
       }
 
-      if (raw.archived) data('Archived tasks:');
-      for (const t of filtered) {
-        data(
-          `[${t.frontmatter.status}] ${t.frontmatter.title} (${t.slug})${flagSuffix(t)}`,
-        );
+      if (raw.oneline) {
+        if (raw.archived) data('Archived tasks:');
+        for (const t of filtered) {
+          data(
+            `[${t.frontmatter.status}] ${t.frontmatter.title} (${t.slug})${flagSuffix(t)}`,
+          );
+        }
+        for (const file of result.unreadable) data(formatUnreadableFile(file));
+      } else {
+        const narrowed =
+          raw.limit !== undefined ||
+          filters.flagged ||
+          [
+            filters.statuses,
+            filters.assignees,
+            filters.priorities,
+            filters.tags,
+            filters.excludedTags,
+          ].some(values => values.length > 0);
+        const lines = formatTaskList({
+          config,
+          matched,
+          shown: filtered,
+          unreadable: result.unreadable,
+          statuses: filters.statuses,
+          flatHeading: raw.archived
+            ? 'Archived'
+            : raw.available
+              ? 'Available'
+              : raw.blocked
+                ? 'Blocked'
+                : undefined,
+          foldDone: !narrowed,
+        });
+        for (const line of lines) data(line);
       }
-      for (const file of result.unreadable) data(formatUnreadableFile(file));
       if (result.warnings.length > 0) {
         chrome('');
         chrome('Warnings:');
