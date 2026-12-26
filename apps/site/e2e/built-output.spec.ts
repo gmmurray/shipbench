@@ -62,23 +62,20 @@ function codeBlockContaining(page: string, needle: string): string | null {
   return null;
 }
 
-const DOC_PAGES = [
-  'docs/why',
-  'docs/overview',
-  'docs/quickstart',
-  'docs/resuming-a-project',
-  'docs/cli-reference',
-  'docs/convention-spec',
-  'docs/upgrading',
-  'docs/decision-trail',
-  'docs/workflows',
-  'docs/solo-trunk-workflow',
-  'docs/concurrent-agents',
-  'docs/recipe-worktree-rules',
-  'docs/recipe-review-gate',
-  'docs/recipe-gitignore-layout',
-  'docs/recipe-several-boards',
-];
+/**
+ * Every docs route, read from the content collection's source rather than
+ * listed by hand. The collection's glob loader (`src/content.config.ts`) turns
+ * each `**\/*.md` under `src/content/docs` into a page, so a new page is covered
+ * here, and counted against the Pagefind index, without editing this file.
+ */
+const DOCS_SOURCE = fileURLToPath(
+  new URL('../src/content/docs/', import.meta.url),
+);
+const DOC_PAGES = readdirSync(DOCS_SOURCE, { recursive: true })
+  .map(entry => String(entry).replaceAll('\\', '/'))
+  .filter(entry => entry.endsWith('.md'))
+  .map(entry => `docs/${entry.slice(0, -'.md'.length)}`)
+  .sort();
 
 const ALL_PAGES = ['', ...DOC_PAGES];
 
