@@ -2,7 +2,7 @@
 title: 'Recipe: Several Boards in One Repository'
 description: Give each part of a repository its own board, with its own columns and agent instructions, and tell agents which board owns which code.
 group: Workflows
-order: 6
+order: 7
 updated: 2026-10-25
 ---
 

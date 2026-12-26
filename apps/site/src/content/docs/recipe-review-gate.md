@@ -2,8 +2,8 @@
 title: 'Recipe: Human Review Gate'
 description: Add a review column and the ownership line that makes it mean something, so agents can submit finished work without marking it complete.
 group: Workflows
-order: 4
-updated: 2026-09-24
+order: 5
+updated: 2026-12-25
 ---
 
 ## What it does
@@ -53,6 +53,9 @@ This project uses a `review` column between `in-progress` and `done`.
   instead — whoever merges the branch moves it.
 - Never move a task to `done`. Only the human owner moves `review` to `done`,
   after reviewing the change.
+- If a review asks for changes, move the task from `review` back to `todo`, not
+  `in-progress`. Say what to change in a Task Update. If the review adds scope,
+  add it to the task description too.
 
 Agents move verified work to review. Only the human owner moves review to done.
 
@@ -72,6 +75,37 @@ git commit -m "Submit build-api for review"
 ```
 
 With worktrees, then, `review` means "integrated and waiting on your verification" rather than "an agent believes it is finished." The earlier signal still exists, in Git rather than on the board: `git branch --list 'task/*' --no-merged main` is the list of agents that have stopped and are waiting on you. The two stack — branches queue while you are away, and each one you merge lands in `review` until you have verified the integrated result and moved it to `done`.
+
+## When review fails
+
+Move the task back to the default column and say what needs to change:
+
+```bash
+shipbench task comment build-api --body-file review-notes.md
+shipbench task move build-api --to todo
+```
+
+The fix is new work for whoever picks it up next, and `todo` is where they'll look. `--available` reads the default column, so a task sent back to `in-progress` doesn't show up there. `in-progress` also holds work someone is doing right now, and a fresh agent can't tell the two apart.
+
+What to change goes in a Task Update, because it belongs to this review. If the review adds scope, put that in the description with `shipbench task edit`, so the description still says everything the task has to deliver.
+
+If you review a branch before merging it, the task is still `in-progress` and there is nothing to move back. Have the changes made on that branch. This section applies once the work is merged and the task is in `review`.
+
+### Optional: put rework ahead of new work
+
+`--available` ranks by priority and then age, so a returned task can land behind new ones. Moving it to the top of its column doesn't change that. A tag gives rework its own query. Add this below the block above:
+
+```text
+- When you send a task back from review, add the `changes-requested` tag:
+  `shipbench task edit <slug> --add-tag changes-requested`.
+- Before choosing new work, check for rework:
+  `shipbench task list --available --tag changes-requested --json`.
+  If it returns nothing, run `shipbench task list --available --json`.
+- When you move a reworked task back to `review`, remove the tag:
+  `shipbench task edit <slug> --remove-tag changes-requested`.
+```
+
+Nothing removes the tag automatically, so the last rule matters. Without it, a task that fails review once stays marked as rework.
 
 ## Tradeoffs
 
