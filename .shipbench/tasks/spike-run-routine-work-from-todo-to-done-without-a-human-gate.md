@@ -12,7 +12,8 @@ related:
   - >-
     spike-make-project-reasoning-and-implementation-reviewable-through-git-history
 created: '2026-12-16T16:32:43.122Z'
-updated: '2026-12-16T16:52:23.881Z'
+updated: '2026-12-27T19:09:53.810Z'
+flag: Decide whether to trial the routine rule on this board
 ---
 
 ## Question
@@ -51,3 +52,12 @@ Two things for this spike:
 
 - `--available` ranks by priority, then oldest creation time, not by board order, so `--top` doesn't put rework ahead of new work. A process tag such as `changes-requested` can: a handoff template queries `--available --tag changes-requested` first, then plain `--available`. Nothing clears the tag, so whoever resubmits has to remove it. The owner's workplace does the same thing with a "QA Failed" tag beside "In QA", both in one in-progress column.
 - Decide whether that stays a documented habit for templates, or whether returned work is common enough in unattended runs to need something in the convention.
+
+### 2026-12-27T19:09:53.719Z
+Findings are in [the write-up](../../docs/audits/routine-work-without-a-human-gate-spike.md). A board can run this way today with no ShipBench feature. The owner tags a task `routine` when promoting it, and whoever finishes it may close it only if a short list of conditions holds. They can escalate a task, never exempt one.
+
+- With a strict meaning of routine, 4 of 25 past tasks would have qualified. Reviewing once per release could free more, which is a question for the Git history spike.
+- Gaps: a recipe to write after a trial, and possibly a filter that leaves flagged tasks out of `--available`. Everything else is the user's own setup.
+- The review gate in this board's AGENTS.md is unchanged. Whether to trial the rule here is the owner's decision.
+
+This was done from a branch with no access to the canonical checkout, so the task's status was not moved.
