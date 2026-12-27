@@ -147,11 +147,10 @@ the cause, and dependents may have started.
 
 This board has a real example. The new Upgrading docs page broke a site browser
 test, and the Site E2E workflow on `main` was red from 2026-11-24 to 2026-12-25.
-Two later pushes of unrelated work failed on the same test. Nothing on the board
-said so, although every one of those tasks went through the human gate. Two agents then fixed it
-separately, and the fixes conflicted. The human gate didn't catch this, and
-a task filed on the first red run could
-have prevented both the long red spell and the duplicate fix.
+Two later pushes of unrelated work failed on the same test. The human gate
+didn't catch it, and no live task mentions it before the fix. Two agents then
+fixed it separately, and the fixes conflicted. A task filed on the first red run
+could have prevented both the long red spell and the duplicate fix.
 
 ---
 
