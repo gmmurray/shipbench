@@ -9,7 +9,7 @@ tags:
   - product
   - templates
 created: '2026-09-08T22:34:56.625Z'
-updated: '2026-09-26T20:45:01.005Z'
+updated: '2026-12-27T19:09:21.655Z'
 ---
 
 ## Question
@@ -56,6 +56,57 @@ If a change is worthwhile, outline a useful next step and the decisions that rem
 - [Dogfood agent guidance](../AGENTS.md)
 - [Project resumption and agent handoff walkthrough task](add-a-complete-project-resumption-and-agent-handoff-walkthrough.md)
 
+## Findings (2026-12-27)
+
+Based on the 39 live tasks on this board, current agent documentation, and drafts of the three skills the Update below plans. The archive was not read. Nothing has been tried in the owner's other projects yet, so **there is no evidence so far that skills improve tasks**, only that the need and the mechanism are plausible.
+
+**The headings settled without a template.** Before mid-November, 2 of 18 work tasks opened with a Goal section. Since then, 7 of 9 have, usually followed by Why, Scope or Shape, and Acceptance. Agents copying recent tasks now copy a decent shape here. The risk is on boards with few tasks, or with poor early ones.
+
+**What varies is judgment, which headings don't fix.** Nine of 27 work tasks have no section saying when the work is done, though some imply it. Separating what was seen from what was guessed matters too. [The unreadable-frontmatter bug](surface-a-task-whose-frontmatter-cannot-be-parsed-instead-of-dropping-it.md) had to correct its original report, which claimed there was no warning. An empty "Cause" heading would have invited the same wrong guess.
+
+**One template would fit badly.** Useful descriptions here run from about 90 words to over 1,000. Small tasks read well with no headings at all.
+
+**Updates are already strong.** Every done task but one has at least one, and the best record the option turned down and what was not verified. That is worth teaching to other projects. This board doesn't need it enforced.
+
+**Bugs have the thinnest base.** Only one live task is tagged `bug`, so the bug skill rests on two examples and is the one most likely to need changes.
+
+**The planned `disable-model-invocation` setting works against the test.** It keeps a skill out of the agent's context until someone types its name. The problem was seen when the owner asks for a spike in plain words, and that is when the skill would stay silent. The drafts leave it off, and each description says never to file a task the user didn't ask for. The setting is also specific to Claude Code, and skills uploaded to a claude.ai account can't carry it.
+
+**Installing at user level misses cloud sessions.** Claude Code reads `~/.claude/skills/` only on the machine it is on. Skills saved to the claude.ai account load in cloud sessions, and in terminal sessions signed in to that account ([docs](https://code.claude.com/docs/en/skills)). The owner uses cloud sessions, so the account is the better place for the test.
+
+**Skills are less agent-specific than the Update assumed.** `SKILL.md` with only `name` and `description` is a shared format. Codex reads it too, from `~/.agents/skills` ([docs](https://learn.chatgpt.com/docs/build-skills)). The folders and optional settings differ, but the text carries over.
+
+**Prior art.** [Backlog.md](https://github.com/MrLesk/Backlog.md) adds configured "definition of done" items to every new task. ShipBench could do that, but fixed items on every task are the boilerplate this spike worries about, and project-wide checks already fit in a project's `AGENTS.md`.
+
+**What was checked.** The spike and bug examples and the sample Update were written to a scratch board with the built CLI, and `validate` found no problems. That shows the format is valid, not that agents write better tasks.
+
+## Recommendation
+
+**Don't add templates to the convention, the CLI, or the Board. Test three skills in the owner's projects: spike, bug, and wrap-up.** How to write a good task is method, and [the plans spike](spike-plans-as-a-reading-order-over-tasks-and-building-on-top-of-shipbench-vs-inside-it.md) already settled that method belongs on top of ShipBench. No tool needs to read a template, so there is no format to agree on.
+
+Compared with the earlier proposal:
+
+- **Agrees:** allow unknowns, leave out sections that don't apply, keep tasks self-contained, record decisions as Updates, and compose a finished task instead of copying blank prompts.
+- **Changes:** the guidance moves from repo-local template files to skills, and each kind gets one finished example instead of a form.
+- **Rejects:** template files under `.shipbench/`, and later CLI or Board support for them. Nothing observed so far calls for either.
+
+**Tradeoffs.** Skills reach only agents that load them. Copies drift once other people take them. They also depend on the agent noticing the skill applies.
+
+**The test.** Use the skills for about two weeks in at least two other projects, one of them with few tasks. Aim for three spikes, three bugs, and three wrap-ups. For each, note whether the skill loaded without being named, what had to be fixed by hand, and anything invented to fill a section. For at least one of each kind, give the same request to a fresh session with the skill off and compare.
+
+**What the result decides:**
+
+- **Little difference:** drop the skills and close this with no change.
+- **Clearly better:** publish them as copyable reference files. [The spec](../../docs/spec.md#platform-specific-agent-tooling) says this repository maintains such files, but it has none today.
+- **Better, but agents without skills need it too:** put the same examples on a docs page as a recipe to paste into a project's root `AGENTS.md`.
+
+**The issue-reporting spike.** The bug skill covers what a report should contain and how little to touch on someone else's board. `shipbench -C <path> task create` already writes to this board from another project. In a scratch test it added one task file and changed `layout.json`. Three questions stay with [that spike](spike-let-the-owner-s-agents-report-shipbench-issues-from-other-projects.md): how the agent learns the path, what happens in cloud sessions where this repository isn't present, and whether the `layout.json` write causes trouble while other work is in flight.
+
+## Decisions for the owner
+
+- Whether the draft skills match your taste, before they are used.
+- After the test: drop, publish, or turn into a recipe.
+
 ## Task Updates
 
 ### 2026-09-26T20:45:01.005Z
@@ -82,3 +133,6 @@ A discussion with the owner suggested a different route than the repo-local temp
 The personal test should show which.
 
 Related: [spike-let-the-owner-s-agents-report-shipbench-issues-from-other-projects](spike-let-the-owner-s-agents-report-shipbench-issues-from-other-projects.md). A user-level bug skill that works from any project and files the task on this board is a candidate for the "smallest form that works" that spike asks about.
+
+### 2026-12-27T19:09:21.655Z
+Investigated and wrote up the findings and recommendation above. Drafted the spike, bug, and wrap-up skills for the owner to try. The drafts stay out of this repository until the test shows they help. Differs from the planned test in two ways, both explained in the findings: the skills go in the owner's claude.ai account instead of a user-level folder, and `disable-model-invocation` is left off. The task stays in `backlog` because the work is on an unmerged branch, and the test is still to be run.
