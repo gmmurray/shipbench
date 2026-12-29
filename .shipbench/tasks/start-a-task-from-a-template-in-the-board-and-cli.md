@@ -11,7 +11,7 @@ tags:
 related:
   - spike-investigate-task-templates-in-the-shipbench-convention
 created: '2026-12-29T19:21:19.480Z'
-updated: '2026-12-29T19:21:19.480Z'
+updated: '2026-12-29T20:08:19.489Z'
 ---
 
 ## Goal
@@ -103,3 +103,23 @@ Add `bug.md` and `spike.md` to this repository's `.shipbench/templates/`, for th
 - With no templates folder, the New task dialog and `task create` are unchanged.
 - The spec, the convention page, the CLI reference, [design.md](../../docs/board/design.md), and the scaffold template describe the feature. A docs page has at least a bug and a spike template to copy.
 - Two `minor` changesets, following [the changeset rules](../../.changeset/README.md): one for `shipbench`, and one for `@shipbench/core` and `@shipbench/board`.
+
+## Task Updates
+
+### 2026-12-29T20:08:19.489Z
+Built. Decisions the description left open:
+
+- A template name is matched against the folder's listing, so a name can't reach a file outside `.shipbench/templates/`.
+- The precedence rule is one function in `@shipbench/core/template`, which the Board and the CLI both use.
+- `--body` and `--body-file` replace a template's description and keep its starting values.
+- The Board skips opening the new task if you went somewhere else while it was saving, or have unsaved edits.
+- Picking the status or priority that is already selected doesn't count as a choice, so a template can still change it.
+- A template's body is stored with LF line endings and without blank lines at either end.
+- `bug.md` and `spike.md` on this board set only tags.
+
+Checked:
+
+- Unit tests cover the precedence rule and each edge case listed above. Typecheck, lint, build, and the site's browser tests pass.
+- In a real browser against `shipbench board`, picking a template filled in priority. Creating the task opened its description for editing, and the saved file had the template's description, tags, and priority. A template with an invalid status was listed, couldn't be picked, and showed the reason.
+
+Still open: whether templates should set status, priority, assignee, and tags. That part can be removed without touching the rest.

@@ -81,7 +81,7 @@ path-filtered to changes that can actually affect the site. See
 
 ```
 core ← cli (core + FsAdapter, and board's standalone bundle at runtime)
-core ← board (core types, plus the pure `@shipbench/core/layout`, `@shipbench/core/search`, and `@shipbench/core/flag` subpaths)
+core ← board (core types, plus the pure `@shipbench/core/layout`, `@shipbench/core/search`, `@shipbench/core/flag`, and `@shipbench/core/template` subpaths)
 ```
 
 The core library is the foundation; the Board UI and CLI are consumers. `apps/site` depends on none of them — it is a standalone Astro site.
@@ -117,7 +117,8 @@ second copy in the Board is what let the two drift (see [docs/audits/board-move-
 on the board as in `shipbench task search`. `taskFlag` is shared so a card, a
 column count, and `task list --flagged` agree on which tasks are flagged.
 `@shipbench/core/handoff` is shared so the Board's copy controls and
-`shipbench task handoff` render the same text. All of these modules are pure, do
+`shipbench task handoff` render the same text. `@shipbench/core/template` is shared
+so a task started from a template gets the same starting values from both. All of these modules are pure, do
 no I/O, and import only types.
 
 Import them from their **subpaths**, never the barrel. `@shipbench/core` re-exports
@@ -135,7 +136,7 @@ Full design intent (stack, state model, sync model, layouts, build plan) lives i
 
 ### CLI (`shipbench`)
 
-Uses `@shipbench/core` with `FsAdapter` rooted at `process.cwd()`. Commands: `init`, `task create`, `task comment`, `task get`, `task flag` / `task unflag`, `task move`, `task list`, `task search`, `task graph`, `task archive` / `task unarchive`, `task delete`, `validate`, and `board`. The `board` command starts a local server hosting the Board UI with file watching for live updates.
+Uses `@shipbench/core` with `FsAdapter` rooted at `process.cwd()`. Commands: `init`, `task create`, `task comment`, `task get`, `task flag` / `task unflag`, `task move`, `task list`, `task search`, `task graph`, `task templates`, `task archive` / `task unarchive`, `task delete`, `validate`, and `board`. The `board` command starts a local server hosting the Board UI with file watching for live updates.
 
 ### Dogfooding ShipBench in this repo
 
@@ -172,10 +173,11 @@ The same applies to any other file that changed without you: check it, leave it 
 ├── layout.json          # Machine-managed manual task ordering
 ├── README.md            # Human-readable board docs
 ├── AGENTS.md            # Machine-readable agent instructions
-└── tasks/
-    ├── setup-auth.md    # Slug-based filenames
-    ├── build-api.md
-    └── archive/         # Archived tasks — do not read unless asked
+├── tasks/
+│   ├── setup-auth.md    # Slug-based filenames
+│   ├── build-api.md
+│   └── archive/         # Archived tasks — do not read unless asked
+└── templates/           # Optional starting points for new tasks
 ```
 
 ### config.json
@@ -247,6 +249,10 @@ Freeform Markdown body.
 Tasks with invalid statuses on read are surfaced with warnings. The Board UI renders them in an "Uncategorized" column. They are never hidden or dropped.
 
 A task file whose frontmatter does not parse is not dropped either. Reads return it in `unreadable`, the Board shows it as a read-only card in an "Unreadable" column, and `task list` / `task search` print it beside the tasks. It stays that way until someone fixes the file.
+
+### Task templates
+
+A file in `.shipbench/templates/` is a starting point for new tasks: its body becomes the description, and optional frontmatter sets a starting `status`, `priority`, `assignee`, or `tags`. Given values win over the template's, which win over config defaults. The Board's New task dialog and `task create --template` both use it. A template that can't be used is listed with the reason, never hidden, and fails on create. `init` doesn't create the folder, and nothing enforces a template's sections.
 
 ### Task archiving
 

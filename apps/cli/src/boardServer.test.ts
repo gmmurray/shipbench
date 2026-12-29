@@ -240,6 +240,40 @@ describe('board REST API', () => {
     expect(deleteResponse.status).toBe(204);
   });
 
+  it('lists templates and creates a task with a description', async () => {
+    const fixture = await makeFixture();
+    const server = await startFixture(fixture);
+
+    const none = await json<unknown[]>(server, '/api/templates');
+    expect(none.response.status).toBe(200);
+    expect(none.body).toEqual([]);
+
+    // Added while the server runs: the list is read on every request.
+    await fixture.adapter.writeFile(
+      '.shipbench/templates/bug.md',
+      '---\ntags: [bug]\n---\n\n## What happens\n',
+    );
+    const some = await json<Array<{ name: string; body: string }>>(
+      server,
+      '/api/templates',
+    );
+    expect(some.body).toMatchObject([
+      { name: 'bug', body: '## What happens', fields: { tags: ['bug'] } },
+    ]);
+
+    const created = await json<Task>(
+      server,
+      '/api/tasks',
+      jsonInit(
+        { title: 'Crash', fields: { tags: ['bug'] }, body: some.body[0]!.body },
+        'POST',
+      ),
+    );
+    expect(created.response.status).toBe(200);
+    expect(created.body.body).toBe('## What happens');
+    expect(created.body.frontmatter.tags).toEqual(['bug']);
+  });
+
   it('returns 400 for validation errors from core', async () => {
     const fixture = await makeFixture();
     const server = await startFixture(fixture);

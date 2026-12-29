@@ -7,6 +7,7 @@ import type {
   Task,
   TaskFrontmatter,
   TaskReadResult,
+  TaskTemplate,
   TaskValidationWarning,
   UnreadableTaskFile,
 } from '@shipbench/core';
@@ -82,6 +83,16 @@ export type Navigation =
   | { to: 'archive' }
   | { to: 'settings'; template: HandoffKind | null };
 
+export interface CreateTaskOptions {
+  /** The new task's description. */
+  body?: string;
+  /**
+   * Open the task with its description in edit mode once it is saved. Skipped
+   * if the user has moved elsewhere or left unsaved text in the meantime.
+   */
+  openForEditing?: boolean;
+}
+
 export interface BoardState {
   /**
    * Snapshotted from `api.readOnly` at store creation. Swapping modes means
@@ -95,6 +106,11 @@ export interface BoardState {
    * then shows those links as plain paths instead of anchors that 404.
    */
   resolveRepoLink: ((repoRelativePath: string) => string | null) | null;
+  /**
+   * Snapshotted from `api.listTemplates`. `null` when the host has no
+   * templates to offer, which leaves the choice out of the New task dialog.
+   */
+  listTemplates: (() => Promise<TaskTemplate[]>) | null;
   config: ShipbenchConfig | null;
   /**
    * `config.json` as written, when the host provides `getConfigFile`. The
@@ -132,6 +148,8 @@ export interface BoardState {
    * the open task pushes it; anything that opens the board clears it.
    */
   taskTrail: string[];
+  /** A task whose detail view should start with its description in edit mode. */
+  editDescriptionSlug: string | null;
   searchQuery: string;
   /** Narrows the board to flagged tasks, on top of any search. */
   flaggedOnly: boolean;
@@ -166,7 +184,10 @@ export interface BoardState {
   createTask: (
     title: string,
     fields?: Partial<TaskFrontmatter>,
+    options?: CreateTaskOptions,
   ) => Promise<void>;
+  /** The edit-mode request in `editDescriptionSlug` has been acted on. */
+  descriptionEditOpened: () => void;
   archiveTask: (slug: string, force?: boolean) => Promise<void>;
   unarchiveTask: (slug: string) => Promise<void>;
   openArchive: () => void;
@@ -266,6 +287,9 @@ export function createBoardStore(
     resolveRepoLink: api.resolveRepoLink
       ? path => api.resolveRepoLink?.(path) ?? null
       : null,
+    listTemplates: api.listTemplates
+      ? async () => (await api.listTemplates?.()) ?? []
+      : null,
     config: null,
     configFile: null,
     canEditConfig: !api.readOnly && Boolean(api.updateConfig),
@@ -284,6 +308,7 @@ export function createBoardStore(
     archiveLoadError: null,
     selectedTaskSlug: host.initialTaskSlug ?? null,
     taskTrail: host.initialTaskSlug ? [...(host.initialTrail ?? [])] : [],
+    editDescriptionSlug: null,
     searchQuery: '',
     flaggedOnly: false,
     lastSyncedAt: null,
@@ -589,7 +614,8 @@ export function createBoardStore(
       }
     },
 
-    createTask: async (title, fields) => {
+    createTask: async (title, fields, options = {}) => {
+      const origin = get();
       const fallbackStatus =
         fields?.status ??
         get().config?.default_column ??
@@ -609,7 +635,7 @@ export function createBoardStore(
           created: now,
           updated: now,
         },
-        body: '',
+        body: options.body ?? '',
         comments: [],
       };
 
@@ -620,14 +646,30 @@ export function createBoardStore(
 
       beginMutation(temporarySlug);
       try {
-        const saved = await api.createTask(title, fields);
+        const saved = await (options.body === undefined
+          ? api.createTask(title, fields)
+          : api.createTask(title, fields, options.body));
         reconcileTask(set, saved, temporarySlug);
+        const current = get();
+        if (
+          options.openForEditing &&
+          current.selectedTaskSlug === origin.selectedTaskSlug &&
+          current.archiveViewOpen === origin.archiveViewOpen &&
+          current.settingsViewOpen === origin.settingsViewOpen &&
+          !current.pendingNavigation &&
+          Object.keys(current.dirtyDrafts).length === 0
+        ) {
+          set({ editDescriptionSlug: saved.slug });
+          get().selectTask(saved.slug);
+        }
       } catch (error) {
         rollbackTask(set, snapshot, `Create failed: ${errorMessage(error)}`);
       } finally {
         endMutation(temporarySlug);
       }
     },
+
+    descriptionEditOpened: () => set({ editDescriptionSlug: null }),
 
     deleteTask: async slug => {
       const snapshot = snapshotTask(get(), slug);

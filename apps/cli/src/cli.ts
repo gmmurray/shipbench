@@ -12,6 +12,7 @@ import { registerTaskHandoff } from './commands/handoff.js';
 import { registerInit } from './commands/init.js';
 import { registerTaskGet, registerTaskQueries } from './commands/taskQuery.js';
 import { registerTaskState } from './commands/taskState.js';
+import { registerTaskTemplates } from './commands/taskTemplates.js';
 import { registerTaskWrite } from './commands/taskWrite.js';
 import { registerValidate } from './commands/validate.js';
 import { createCliOutput, formatMissingBoard } from './output.js';
@@ -207,6 +208,7 @@ export function createCli(opts: CliOptions): Command {
   registerTaskGet(task, ctx);
   registerTaskState(task, ctx);
   registerTaskQueries(task, ctx);
+  registerTaskTemplates(task, ctx);
   registerTaskHandoff(task, ctx);
   registerArchive(task, ctx);
 

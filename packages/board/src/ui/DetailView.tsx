@@ -74,6 +74,10 @@ export function DetailView({ slug }: { slug: string }) {
   const archiveTask = useBoardStore(state => state.archiveTask);
   const deleteTask = useBoardStore(state => state.deleteTask);
   const readOnly = useBoardStore(state => state.readOnly);
+  const editDescriptionSlug = useBoardStore(state => state.editDescriptionSlug);
+  const descriptionEditOpened = useBoardStore(
+    state => state.descriptionEditOpened,
+  );
   const tasks = useBoardStore(state => state.tasks);
   const warnings = useBoardStore(state => state.warnings);
   const archivedTasks = useBoardStore(state => state.archivedTasks);
@@ -271,6 +275,8 @@ export function DetailView({ slug }: { slug: string }) {
             key={`body:${task.slug}`}
             readOnly={readOnly}
             body={task.body}
+            startEditing={editDescriptionSlug === task.slug}
+            onEditingStarted={descriptionEditOpened}
             onSave={next => void updateTask(task.slug, {}, next)}
           />
           <TaskUpdatesSection
@@ -543,13 +549,18 @@ function SlugCopyButton({ slug }: { slug: string }) {
 function TaskBodySection({
   readOnly,
   body,
+  startEditing,
+  onEditingStarted,
   onSave,
 }: {
   readOnly: boolean;
   body: string;
+  /** Read once, on mount: the task was just created from a template. */
+  startEditing: boolean;
+  onEditingStarted: () => void;
   onSave: (next: string) => void;
 }) {
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(startEditing);
   const {
     value: draft,
     setValue: setDraft,
@@ -561,6 +572,12 @@ function TaskBodySection({
   const showTextarea = isEditing && !readOnly;
   useUnsavedDraft('description', showTextarea && dirty);
   const textareaRef = useAutosizeTextarea(draft, showTextarea);
+
+  useEffect(() => {
+    if (!startEditing) return;
+    textareaRef.current?.focus();
+    onEditingStarted();
+  }, [startEditing, onEditingStarted, textareaRef]);
 
   const exitEditMode = () => {
     onSave(draft);

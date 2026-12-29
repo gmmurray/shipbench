@@ -355,7 +355,7 @@ export function parseFrontmatter(fileContent: string) {
  * reliable once gray-matter has sliced the frontmatter out. Its `reason` and
  * line are: the line counts from the opening `---`, so it matches the file.
  */
-function frontmatterFailureReason(error: unknown): string {
+export function frontmatterFailureReason(error: unknown): string {
   const yaml = error as { reason?: unknown; mark?: { line?: unknown } };
   if (typeof yaml.reason === 'string' && typeof yaml.mark?.line === 'number') {
     const reason = yaml.reason.charAt(0).toUpperCase() + yaml.reason.slice(1);

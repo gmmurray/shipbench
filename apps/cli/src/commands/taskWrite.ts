@@ -4,12 +4,14 @@ import {
   createTasks,
   deleteComment,
   editComment,
+  getTaskTemplate,
   listArchivedTasks,
   listTasks,
   parseTaskBatch,
   relatedSlugs,
   type Task,
   updateTask,
+  withTemplateFields,
 } from '@shipbench/core';
 import { type Command, InvalidArgumentError, Option } from 'commander';
 import {
@@ -124,29 +126,38 @@ export function registerTaskWrite(task: Command, ctx: CommandContext): void {
       accumulateCommaList,
       [] as string[],
     )
+    .option(
+      '--template <name>',
+      'Start from a template in .shipbench/templates/; the other options win over its values',
+    )
     .addOption(bodyOption())
     .addOption(bodyFileOption())
     .option('--json', 'Output the created task as JSON')
     .addHelpText(
       'after',
-      '\nPrefer --body-file for anything multi-line: the file is read as UTF-8 by\nShipBench, so the description never passes through shell quoting or encoding.\n',
+      '\nPrefer --body-file for anything multi-line: the file is read as UTF-8 by\nShipBench, so the description never passes through shell quoting or encoding.\n\nWith --template, --body or --body-file replaces the template\'s description and\nkeeps its starting values. "shipbench task templates" lists the templates.\n',
     )
     .action(async (title: string, raw) => {
       const body = await ctx.resolveBody(raw);
       const config = await ctx.loadConfig();
+      const template =
+        raw.template === undefined
+          ? undefined
+          : await getTaskTemplate(adapter, config, raw.template);
+      const fields = {
+        status: raw.status,
+        assignee: raw.assignee,
+        priority: raw.priority,
+        tags: raw.tags && dedupePreservingCase(raw.tags),
+        depends_on: raw.dependsOn,
+        related: raw.related,
+      };
       const created = await createTask(
         adapter,
         config,
         title,
-        {
-          status: raw.status,
-          assignee: raw.assignee,
-          priority: raw.priority,
-          tags: raw.tags && dedupePreservingCase(raw.tags),
-          depends_on: raw.dependsOn,
-          related: raw.related,
-        },
-        body,
+        template ? withTemplateFields(fields, template) : fields,
+        body ?? template?.body,
       );
 
       if (raw.json) {

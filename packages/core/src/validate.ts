@@ -5,6 +5,8 @@ import {
   unknownHandoffPlaceholders,
 } from './handoff.js';
 import { listArchivedTasks, listTasks } from './tasks.js';
+import type { TaskTemplateProblem } from './template.js';
+import { listTaskTemplates } from './templates.js';
 import type {
   ConfigLoadWarning,
   ConfigWarningCode,
@@ -26,6 +28,7 @@ const ARCHIVE_DIR = `${TASKS_DIR}/archive`;
 export type ProjectProblemCode =
   | TaskWarningCode
   | ConfigWarningCode
+  | TaskTemplateProblem['code']
   | 'config-unparseable'
   | 'config-invalid'
   | 'config-field-unknown'
@@ -36,7 +39,7 @@ export type ProjectProblemCode =
 
 /**
  * `error`: the data is invalid, and something reading it misplaces, hides, or
- * permanently blocks a task. `warning`: the project reads correctly, but the
+ * permanently blocks a task, or makes a template unusable. `warning`: the project reads correctly, but the
  * file holds something that was probably not meant.
  */
 export type ProjectProblemSeverity = 'error' | 'warning';
@@ -97,6 +100,8 @@ const ERROR_CODES = new Set<ProjectProblemCode>([
   'related-invalid',
   'flag-invalid',
   'slug-reused-in-archive',
+  'template-unparseable',
+  'template-invalid',
 ]);
 
 function severityOf(code: ProjectProblemCode): ProjectProblemSeverity {
@@ -328,8 +333,9 @@ function ignoredEntries(files: readonly string[], directory: string): string[] {
  *
  * It reuses the read path, so a problem it reports is one every host's reads
  * already tolerate or warn about. What it adds is what one read cannot see: a
- * dependency loop of any length, a slug used both live and in the archive, and
- * a file in `tasks/` that no read picks up. One unreadable task does not stop
+ * dependency loop of any length, a slug used both live and in the archive, a
+ * file in `tasks/` that no read picks up, and a task template that can't be
+ * used. One unreadable task does not stop
  * the rest from being checked. An invalid config does, because statuses and
  * priorities are only valid relative to it.
  *
@@ -459,6 +465,18 @@ export async function validateProject(
         path,
         message:
           'Not a task file, so no read shows it. Task files end in `.md`; rename it if it was meant to be one.',
+      });
+    }
+  }
+
+  for (const template of await listTaskTemplates(adapter, config)) {
+    for (const { code, field, message } of template.problems) {
+      taskProblems.push({
+        severity: severityOf(code),
+        code,
+        path: template.path,
+        field,
+        message,
       });
     }
   }
