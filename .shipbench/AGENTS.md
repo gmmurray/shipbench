@@ -168,18 +168,37 @@ Ordering is a human judgment call, so reorder only when the user explicitly asks
 
 ## Finishing Work
 
-When you finish work on a task, move it to `review` — never to `done`. The `done` column is reserved for the human owner to mark after verifying the work.
+When you finish work on a task, move it to `review` — never to `done`. The `done` column is reserved for the human owner to mark after verifying the work. The one exception is a task tagged `routine`: see [Routine Tasks](#routine-tasks).
 
 A reviewer who requests changes moves the task back to `todo`, because the fix is new work for whoever picks it up next, and says what to change in a Task Update. Scope that a review adds goes into the description with `task edit`, not only into the Update.
 
 If your work sits on a branch that has not merged, that move waits for the merge. Commit, report the work as ready, and leave the status alone — see [Working From a Git Worktree](#working-from-a-git-worktree) for why.
 
+## Routine Tasks
+
+This rule is on trial. A task tagged `routine` may go to `done` without the owner's review. Only the owner decides that a task is routine, so never add the tag yourself unless they ask you to. A task without it goes to `review`.
+
+Close a routine task only if all of these are true:
+
+- You checked every acceptance criterion, and a Task Update says how.
+- The project's checks pass on your work.
+- You added nothing beyond the description, and made no decision it left open.
+- The change touches nothing on this list: anything that needs a changeset, public copy, the scaffold or the ShipBench convention, dependencies, CI workflows, or release setup. Spikes are never routine.
+
+To close it from a branch, run `task move <slug> --to=done` in the branch's last commit and leave `layout.json` out of that commit. The work and its status then land together. Merge only when the checks are green. This rule doesn't give anyone permission to merge who didn't already have it.
+
+If any condition fails, remove the `routine` tag, flag the task with a one-line reason, and put the detail in a Task Update. It then goes through review like any other task. If a second review still finds problems, flag the task and stop.
+
+Leave the tag on a task you close, so the owner can list what closed without them: `shipbench task list --status done --tag routine`.
+
+If the build on `main` fails after a merge, create a high-priority task for it, with `related` naming the likely cause. Don't reopen the finished task.
+
 ## Working From a Git Worktree
 
 The board is branch-local: task status only means anything in the canonical checkout — the main working copy on `main`, where the live board runs. Your branch and the canonical checkout also write the same file for your task, so *when* each one writes matters as much as which writes what.
 
-- **Never change a task's `status` from the worktree.** Run `task move` from the canonical checkout's directory so the live board stays truthful. If you cannot reach the canonical checkout, say so instead of moving the task on your branch.
-- **Do not move your own task while your branch is unmerged**, from either directory. A status write left in the canonical checkout makes `git merge` refuse to integrate your branch, because both sides changed `.shipbench/tasks/<slug>.md`. Your task was moved to `in-progress` and committed before your worktree existed; the next status write happens after your branch lands. Commit your work, report it as ready for review, and stop.
+- **Never change a task's `status` from the worktree**, except to close a [routine task](#routine-tasks) in its branch's last commit. Run `task move` from the canonical checkout's directory so the live board stays truthful. If you cannot reach the canonical checkout, say so instead of moving the task on your branch.
+- **Do not move your own task while your branch is unmerged**, from either directory, with the same exception. A status write left in the canonical checkout makes `git merge` refuse to integrate your branch, because both sides changed `.shipbench/tasks/<slug>.md`. Your task was moved to `in-progress` and committed before your worktree existed; the next status write happens after your branch lands. Commit your work, report it as ready for review, and stop.
 - **You may write to your own task from the worktree**: append Task Updates, refine its description, and create follow-up tasks. Those changes ride your branch and merge in with the code.
 - **Read before you edit.** Your worktree's copy of a task may be stale. Load the current version from the canonical checkout (`task get` run there) before editing a description.
 - **Touch nothing else in `.shipbench/` from a worktree**: no other agents' tasks, no `config.json`, no `layout.json`.
@@ -249,7 +268,7 @@ Use direct edits only when the CLI is unavailable.
 ## Important
 
 - Never invent status values not listed in `config.json`.
-- Move finished work to `review`; only the human owner moves tasks to `done`.
+- Move finished work to `review`; only the human owner moves tasks to `done`, except under [Routine Tasks](#routine-tasks).
 - Never run the bulk archive form (`task archive --done`) unless explicitly asked — it moves many files at once.
 - Reorder tasks only when the user explicitly asks for it.
 - Always update the `updated` timestamp when modifying a task by hand. Every CLI mutation maintains it for you.

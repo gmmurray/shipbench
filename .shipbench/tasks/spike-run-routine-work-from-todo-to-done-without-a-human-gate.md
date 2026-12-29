@@ -12,8 +12,7 @@ related:
   - >-
     spike-make-project-reasoning-and-implementation-reviewable-through-git-history
 created: '2026-12-16T16:32:43.122Z'
-updated: '2026-12-27T19:09:53.810Z'
-flag: Decide whether to trial the routine rule on this board
+updated: '2026-12-29T19:16:19.136Z'
 ---
 
 ## Question
@@ -61,3 +60,6 @@ Findings are in [the write-up](../../docs/audits/routine-work-without-a-human-ga
 - The review gate in this board's AGENTS.md is unchanged. Whether to trial the rule here is the owner's decision.
 
 This was done from a branch with no access to the canonical checkout, so the task's status was not moved.
+
+### 2026-12-29T19:16:19.047Z
+The owner chose to trial the rule on this board. It is now in [Routine Tasks](../AGENTS.md#routine-tasks), with a matching exception in the worktree rules and the root AGENTS.md. This replaces the statement above that the gate is unchanged. The rule covers closing a task and leaves merge permission as it was. The docs recipe waits for what the trial shows.

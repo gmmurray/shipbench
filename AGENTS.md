@@ -139,7 +139,7 @@ Uses `@shipbench/core` with `FsAdapter` rooted at `process.cwd()`. Commands: `in
 
 ### Dogfooding ShipBench in this repo
 
-This repo uses its own `.shipbench/` directory as the live project board. The board contract — task selection, file rules, the review gate, archiving, worktree conventions — lives in [.shipbench/AGENTS.md](.shipbench/AGENTS.md). Read it before any board operation and follow it exactly as a normal project's agents would. The one rule worth repeating here: move finished work to `review`, never to `done`.
+This repo uses its own `.shipbench/` directory as the live project board. The board contract — task selection, file rules, the review gate, archiving, worktree conventions — lives in [.shipbench/AGENTS.md](.shipbench/AGENTS.md). Read it before any board operation and follow it exactly as a normal project's agents would. The one rule worth repeating here: move finished work to `review`, never to `done`, unless the owner tagged the task `routine` and it meets the conditions in [Routine Tasks](.shipbench/AGENTS.md#routine-tasks).
 
 Two things are repo-specific because this repo is also where the `shipbench` CLI is built:
 
