@@ -9,7 +9,7 @@ tags:
   - product
   - templates
 created: '2026-09-08T22:34:56.625Z'
-updated: '2026-12-29T19:12:53.800Z'
+updated: '2026-12-29T19:21:19.779Z'
 ---
 
 ## Question
@@ -111,10 +111,9 @@ Compared with the earlier proposal: this mostly agrees with it. It differs in pu
 
 **The issue-reporting spike.** A bug template on this board would say what a report should contain, for a person or an agent. [That spike](spike-let-the-owner-s-agents-report-shipbench-issues-from-other-projects.md) still has to settle how the reporter finds this board's path, what happens in cloud sessions where this repository isn't present, and whether the `layout.json` write causes trouble while other work is in flight. In a scratch test, `shipbench -C <path> task create` from another project added one task file and changed `layout.json`.
 
-## Decisions for the owner
+## Follow-up
 
-- Whether to run the no-code trial first, or go straight to the Board and CLI support.
-- Whether a template may set starting values such as tags and priority, or only the description.
+[Start a task from a template in the Board and CLI](start-a-task-from-a-template-in-the-board-and-cli.md) builds this.
 
 ## Task Updates
 
@@ -148,3 +147,6 @@ Investigated and wrote up the findings and recommendation above. Drafted the spi
 
 ### 2026-12-29T19:12:53.800Z
 The owner rejected the skills-only recommendation: it breaks the principle that ShipBench isn't agent-focused, and skills don't solve the template problem for people. The findings and recommendation are revised to optional template files in the repository that people and agents both use, with the Board as the main place a person needs them. This replaces the skills test described in the two earlier Updates. The new recommendation is not agreed yet.
+
+### 2026-12-29T19:21:19.779Z
+The owner decided to build the feature now and skip the no-code trial. Wrote [the build task](start-a-task-from-a-template-in-the-board-and-cli.md), which also proposes letting a template set status, priority, assignee, and tags. The owner hasn't confirmed that part. With the decision made, this spike has nothing left to investigate.
