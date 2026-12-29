@@ -185,9 +185,21 @@ Close a routine task only if all of these are true:
 - You added nothing beyond the description, and made no decision it left open.
 - The change touches nothing on this list: anything that needs a changeset, public copy, the scaffold or the ShipBench convention, dependencies, CI workflows, or release setup. Spikes are never routine.
 
-To close it from a branch, run `task move <slug> --to=done` in the branch's last commit and leave `layout.json` out of that commit. The work and its status then land together. Merge only when the checks are green. This rule doesn't give anyone permission to merge who didn't already have it.
+To close it from a branch, run `task move <slug> --to=done` in the branch's last commit and leave `layout.json` out of that commit. The work and its status then land together. Whoever did the work, agents included, may then merge its pull request without asking the owner, once all of these are true:
 
-If any condition fails, remove the `routine` tag, flag the task with a one-line reason, and put the detail in a Task Update. It then goes through review like any other task. If a second review still finds problems, flag the task and stop.
+- The branch is up to date with `main`.
+- `typecheck, lint, test` passed on the pull request's latest commit. So did every other check that ran on it, such as `Playwright (chromium)`, which runs only when the site or the lockfile changes.
+- The pull request holds only this task's work.
+
+Read the check results yourself before you merge. GitHub may let a merge through without them. Never merge past a failed, pending, or missing check.
+
+If any condition in this section fails and you can't fix it within the task, escalate:
+
+1. Don't merge. If the branch already moved the task to `done`, move it back to `in-progress` there.
+2. On the branch, remove the `routine` tag, flag the task with a one-line reason, and put the detail in a Task Update.
+3. The board can't show that flag until the branch merges, so tell the owner directly. Open a pull request if there isn't one, start its title with `Needs review:`, and put the reason at the top of its description. Say the same in your final message. Without a pull request, the final message is the only signal, so name the branch in it.
+
+From there it goes through review like any other task, and the owner decides when it merges. If a second review still finds problems, escalate again and stop.
 
 Leave the tag on a task you close, so the owner can list what closed without them: `shipbench task list --status done --tag routine`.
 

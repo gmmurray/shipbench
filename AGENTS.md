@@ -266,6 +266,7 @@ These are deliberate design decisions, not oversights:
 
 - **Tasks live in repos, not databases.** Every tool reads and writes tasks where they live, in the repository's files. Nothing keeps its own task storage. This is the core architectural invariant.
 - **The Board is adapter-driven.** It accepts a `BoardAPI` and renders. It does not make assumptions about where data comes from or how it's persisted.
+- **Every feature works for a person.** Someone using the board or the CLI has to be able to use it and benefit from it without an agent. Agents may use it too. Something only an agent can use, such as a skill or an instruction in `AGENTS.md`, doesn't answer a product need by itself.
 - **Agents are supported through convention, not infrastructure.** The `.shipbench/` directory, `AGENTS.md`, and CLI commands are designed to be agent-friendly by default. There is no agent orchestration layer, no task claiming system, no agent-specific workflow logic. Platform-specific agent tooling (Claude Code skills, Cursor rules, etc.) lives in this repository as reference files users can copy — it is not bundled into projects.
 - **Solo developer scope.** The end user is an individual developer — no collaboration, no sharing, no permissions model.
 - **No hosted service.** ShipBench runs locally against the repository. There is no account, server, or hosted client.

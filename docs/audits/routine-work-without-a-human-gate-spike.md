@@ -36,10 +36,11 @@ Start with a strict meaning of routine. On this board that frees few tasks
    starts.
 3. The work happens on a branch, with a Task Update that says what was verified.
 4. If every close condition holds, the branch's last commit moves the task to
-   `done`. It merges once its checks pass, so the work and its status land
-   together.
-5. If any condition fails, whoever finished removes `routine` and flags the task
-   with the reason. The work goes through review as it does now.
+   `done`. Whoever did the work merges it once its checks pass, so the work and
+   its status land together with no human step.
+5. If any condition fails, whoever finished removes `routine`, flags the task,
+   and leaves the pull request open with `Needs review:` in its title. The work
+   goes through review as it does now.
 
 **Close conditions.** All of them:
 
@@ -54,12 +55,12 @@ anything that needs a changeset, public copy, the scaffold or convention,
 dependencies, workflows, and release setup. Spikes are never routine, because
 their result is a decision.
 
-Because an escalated task loses its tag, the owner gets two lists from existing
-queries:
+Because an escalated task loses its tag, the owner gets two lists. Only the pull
+requests come from outside the board:
 
 | Question | Query |
 | --- | --- |
-| What needs me? | `task list --flagged`, and the `review` column |
+| What needs me? | `task list --flagged`, the `review` column, and open pull requests titled `Needs review:` |
 | What closed without me? | `task list --status done --tag routine` |
 
 ---
@@ -112,7 +113,13 @@ for the
 ## 4. Answers to the task's questions
 
 **Escalation.** `flag` is enough. The reason is the summary and a Task Update
-holds the full question, as this board already does.
+holds the full question, as this board already does. The catch is where the flag
+is written. On a branch it stays invisible to the board until the branch merges,
+and an escalated branch is one that shouldn't merge yet. Writing the flag on
+`main` instead conflicts with the branch (section 3). So the pull request carries
+the signal until then, through its title, and the agent's final message repeats
+it. GitHub won't notify the owner of a pull request opened under their own
+account, so the title helps only when they look.
 
 **Whose turn it is.** No new column. Returned work goes to `todo` with
 `changes-requested`, which the
@@ -163,17 +170,45 @@ could have prevented both the long red spell and the duplicate fix.
 | `--available` can't leave out flagged tasks | CLI, optional | A filter such as `--unflagged`. JSON already carries `flag`, so wait until a trial shows it matters |
 | What counts as routine | User's setup | An owner list in the project's `AGENTS.md` |
 | Claims, dispatch, retries, filing red-build tasks | User's setup | Outside ShipBench |
-| Merging only on green | User's setup | Here, `main` has no required checks and auto-merge is off, so GitHub wouldn't enforce it |
+| Merging only on green | User's setup | The rule tells whoever merges to read the checks. Required checks on `main` add a backstop, with catches (below) |
+| A flag set on a branch doesn't reach the board | User's setup | `Needs review:` in the pull request title, and the final message |
 
 Nothing needs a new field, status, or config block. Handoff templates also stay
 as they are, since `task handoff --tag routine` already builds the query a
 dispatcher needs.
 
+### Required checks on this repository
+
+`main` has none today, and auto-merge is off. What fits:
+
+- **Require `typecheck, lint, test`.** It runs on every pull request.
+- **Don't require `Playwright (chromium)`.** It is path-filtered, and GitHub
+  leaves a required check that was skipped this way
+  [pending, which blocks the merge](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).
+  The rule covers it instead: if it ran, it has to pass.
+
+Two things would break without a bypass for the repository admin:
+
+- **Direct pushes to `main`.** GitHub wants the checks to have
+  [passed before the push](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+  CI runs only on pull requests and on `main` itself, so a new local commit would
+  never qualify. Most work on this board lands that way.
+- **The version pull request.** Its CI run is often held for manual approval or
+  ends before any job starts, so the required check would be missing.
+
+The bypass has a cost. Agents here act through the owner's GitHub account, so it
+covers them as well. Required checks would then guard against accidents through
+the normal merge button, not against an agent that ignores the rule. That is why
+the rule has to stand on its own. None of this was tested by changing the
+settings.
+
 ---
 
 ## 6. The block to try
 
-For a project's agent instructions. It replaces "never move a task to `done`"
+For a project's agent instructions. This board's own version, in
+[Routine Tasks](../../.shipbench/AGENTS.md#routine-tasks), names its checks. The
+block replaces "never move a task to `done`"
 and leaves the rest of the review gate in place.
 
 ```text
@@ -189,12 +224,15 @@ Close a routine task only if all of these are true:
 - The diff touches nothing on this list: <the project's owner list>.
 
 To close it, move it to `done` in your branch's last commit and leave
-`layout.json` out of the commit. Merge only when the checks are green.
+`layout.json` out of the commit. You may then merge it yourself, once the branch
+is up to date with `main` and every check on its latest commit has passed.
 
-If any condition fails, remove the `routine` tag, flag the task with a one-line
-reason, put the detail in a Task Update, and leave it for review.
+If any condition fails, don't merge. Undo the move to `done`, remove the
+`routine` tag, flag the task with a one-line reason, and put the detail in a
+Task Update. The board can't show that flag until the branch merges, so start
+the pull request's title with `Needs review:` and say why in your final message.
 
-If a second review still finds problems, flag the task and stop.
+If a second review still finds problems, escalate the same way and stop.
 If the build on `main` fails, create a high-priority task for it. Don't reopen
 a finished one.
 ```
