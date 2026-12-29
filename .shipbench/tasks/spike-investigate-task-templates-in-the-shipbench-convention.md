@@ -9,7 +9,7 @@ tags:
   - product
   - templates
 created: '2026-09-08T22:34:56.625Z'
-updated: '2026-12-27T19:09:21.655Z'
+updated: '2026-12-29T19:12:53.800Z'
 ---
 
 ## Question
@@ -56,7 +56,7 @@ If a change is worthwhile, outline a useful next step and the decisions that rem
 - [Dogfood agent guidance](../AGENTS.md)
 - [Project resumption and agent handoff walkthrough task](add-a-complete-project-resumption-and-agent-handoff-walkthrough.md)
 
-## Findings (2026-12-27)
+## Findings (2026-12-27, revised 2026-12-29)
 
 Based on the 39 live tasks on this board, current agent documentation, and drafts of the three skills the Update below plans. The archive was not read. Nothing has been tried in the owner's other projects yet, so **there is no evidence so far that skills improve tasks**, only that the need and the mechanism are plausible.
 
@@ -80,32 +80,41 @@ Based on the 39 live tasks on this board, current agent documentation, and draft
 
 **What was checked.** The spike and bug examples and the sample Update were written to a scratch board with the built CLI, and `validate` found no problems. That shows the format is valid, not that agents write better tasks.
 
+**Skills do nothing for a person writing a task.** The first version of this write-up recommended skills only. That solves the problem for agents and leaves people without help, which goes against the rule that ShipBench works without agents.
+
+**A person creating a task today gets a title and a blank page.** The Board's New task dialog takes a title, status, and priority, and then the description starts empty. `BoardAPI.createTask` can't carry a description at all. The CLI is closer: in a scratch test, `shipbench task create "…" --body-file .shipbench/templates/bug.md` created a task from a template file with no code change, and `validate` had no complaint about the extra folder. Frontmatter in that file is not understood, though. It lands in the description as text.
+
+**People and agents need different things from the same file.** A blank page is a person's problem, so headings and short prompts help them. An agent never faces a blank page. It needs to know what good looks like and may leave parts out. A plain file with headings and a one-line prompt under each serves both, as long as nothing requires the sections to be filled in.
+
 ## Recommendation
 
-**Don't add templates to the convention, the CLI, or the Board. Test three skills in the owner's projects: spike, bug, and wrap-up.** How to write a good task is method, and [the plans spike](spike-plans-as-a-reading-order-over-tasks-and-building-on-top-of-shipbench-vs-inside-it.md) already settled that method belongs on top of ShipBench. No tool needs to read a template, so there is no format to agree on.
+**Support optional templates as plain Markdown files in the repository, at `.shipbench/templates/<name>.md`.** A person picks one when creating a task. An agent reads the same file. Projects without the folder see no difference.
 
-Compared with the earlier proposal:
+This passes the test in [the plans spike](spike-plans-as-a-reading-order-over-tasks-and-building-on-top-of-shipbench-vs-inside-it.md): the Board, the CLI, people, and agents would all read the same files, so ShipBench should define where they live and what they mean. What a good bug or spike contains stays each project's choice.
 
-- **Agrees:** allow unknowns, leave out sections that don't apply, keep tasks self-contained, record decisions as Updates, and compose a finished task instead of copying blank prompts.
-- **Changes:** the guidance moves from repo-local template files to skills, and each kind gets one finished example instead of a form.
-- **Rejects:** template files under `.shipbench/`, and later CLI or Board support for them. Nothing observed so far calls for either.
+The smallest useful version:
 
-**Tradeoffs.** Skills reach only agents that load them. Copies drift once other people take them. They also depend on the agent noticing the skill applies.
+- **Convention:** a template is a Markdown description, with optional frontmatter for starting values such as tags and priority. The file name is the template's name.
+- **Board:** the New task dialog offers a template when the project has any, and the new task opens with the text ready to edit. This is where people gain most and where most of the work is, because creating a task there can't carry a description today.
+- **CLI:** `task create --template <name>`.
+- **Agents:** one line in the scaffolded `AGENTS.md` saying to take a task's structure from a matching template, not from whichever tasks they happen to read.
 
-**The test.** Use the skills for about two weeks in at least two other projects, one of them with few tasks. Aim for three spikes, three bugs, and three wrap-ups. For each, note whether the skill loaded without being named, what had to be fixed by hand, and anything invented to fill a section. For at least one of each kind, give the same request to a fresh session with the skill off and compare.
+Not included: required sections, checks for unanswered prompts, a template editor, or templates written by `init`. Example templates could go on a docs page to copy.
 
-**What the result decides:**
+Compared with the earlier proposal: this mostly agrees with it. It differs in putting the Board first, because the Board is where a person meets the blank page. The earlier doubt about copying unanswered prompts holds for agents but not for people, so agents should read a template and write a finished task.
 
-- **Little difference:** drop the skills and close this with no change.
-- **Clearly better:** publish them as copyable reference files. [The spec](../../docs/spec.md#platform-specific-agent-tooling) says this repository maintains such files, but it has none today.
-- **Better, but agents without skills need it too:** put the same examples on a docs page as a recipe to paste into a project's root `AGENTS.md`.
+**Skills are not part of the recommendation.** The drafts can stay a personal aid. Their examples are a starting point for templates.
 
-**The issue-reporting spike.** The bug skill covers what a report should contain and how little to touch on someone else's board. `shipbench -C <path> task create` already writes to this board from another project. In a scratch test it added one task file and changed `layout.json`. Three questions stay with [that spike](spike-let-the-owner-s-agents-report-shipbench-issues-from-other-projects.md): how the agent learns the path, what happens in cloud sessions where this repository isn't present, and whether the `layout.json` write causes trouble while other work is in flight.
+**Tradeoffs.** Templates add a folder and a format to maintain. Unanswered prompts can be left behind in tasks. It is still an assumption that people will pick a template instead of typing a title and moving on.
+
+**A trial needs no code.** Put `bug.md` and `spike.md` in `.shipbench/templates/` in one or two projects, without frontmatter, and create tasks with `--body-file`. In the Board, paste the text into the new task. If the templates go unused or get deleted from every task, don't build this.
+
+**The issue-reporting spike.** A bug template on this board would say what a report should contain, for a person or an agent. [That spike](spike-let-the-owner-s-agents-report-shipbench-issues-from-other-projects.md) still has to settle how the reporter finds this board's path, what happens in cloud sessions where this repository isn't present, and whether the `layout.json` write causes trouble while other work is in flight. In a scratch test, `shipbench -C <path> task create` from another project added one task file and changed `layout.json`.
 
 ## Decisions for the owner
 
-- Whether the draft skills match your taste, before they are used.
-- After the test: drop, publish, or turn into a recipe.
+- Whether to run the no-code trial first, or go straight to the Board and CLI support.
+- Whether a template may set starting values such as tags and priority, or only the description.
 
 ## Task Updates
 
@@ -136,3 +145,6 @@ Related: [spike-let-the-owner-s-agents-report-shipbench-issues-from-other-projec
 
 ### 2026-12-27T19:09:21.655Z
 Investigated and wrote up the findings and recommendation above. Drafted the spike, bug, and wrap-up skills for the owner to try. The drafts stay out of this repository until the test shows they help. Differs from the planned test in two ways, both explained in the findings: the skills go in the owner's claude.ai account instead of a user-level folder, and `disable-model-invocation` is left off. The task stays in `backlog` because the work is on an unmerged branch, and the test is still to be run.
+
+### 2026-12-29T19:12:53.800Z
+The owner rejected the skills-only recommendation: it breaks the principle that ShipBench isn't agent-focused, and skills don't solve the template problem for people. The findings and recommendation are revised to optional template files in the repository that people and agents both use, with the Board as the main place a person needs them. This replaces the skills test described in the two earlier Updates. The new recommendation is not agreed yet.
