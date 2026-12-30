@@ -13,7 +13,8 @@
     "spike-use-the-main-checkout-as-the-only-board-for-parallel-local-work",
     "document-a-recipe-for-parallel-local-work-with-the-board-in-the-main-checkout",
     "let-board-commands-in-a-linked-worktree-use-the-main-checkout-s-board",
-    "let-task-move-fail-when-the-task-has-already-left-a-column"
+    "let-task-move-fail-when-the-task-has-already-left-a-column",
+    "spike-show-work-in-progress-on-other-branches-without-extra-commits-to-main"
   ],
   "in-progress": [],
   "review": []
