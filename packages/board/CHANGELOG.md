@@ -1,5 +1,18 @@
 # @shipbench/board
 
+## 0.14.0
+
+### Minor Changes
+
+- f50cd77: Task templates from `.shipbench/templates/`. `@shipbench/core` adds `listTaskTemplates` and `getTaskTemplate`, and `withTemplateFields` for merging a template's starting values with given ones, also exported from the browser-safe `@shipbench/core/template`. `validateProject` reports templates that can't be used.
+  
+  `BoardAPI` gains an optional `listTemplates`, and `createTask` takes an optional third argument, `body`. A host that omits `listTemplates` sees no change. A host that adds it must also store `body`, or tasks created from a template lose their description.
+
+### Patch Changes
+
+- Updated dependencies [f50cd77]
+  - @shipbench/core@0.14.0
+
 ## 0.13.0
 
 ### Minor Changes
