@@ -1,6 +1,6 @@
 ---
 title: 'Spike: run routine work from todo to done without a human gate'
-status: backlog
+status: done
 priority: medium
 tags:
   - spike
@@ -12,7 +12,7 @@ related:
   - >-
     spike-make-project-reasoning-and-implementation-reviewable-through-git-history
 created: '2026-12-16T16:32:43.122Z'
-updated: '2026-12-29T19:57:49.558Z'
+updated: '2026-12-30T16:46:40.943Z'
 ---
 
 ## Question
