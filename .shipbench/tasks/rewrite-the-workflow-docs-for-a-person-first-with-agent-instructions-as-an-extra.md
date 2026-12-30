@@ -2,7 +2,7 @@
 title: >-
   Rewrite the workflow docs for a person first, with agent instructions as an
   extra
-status: todo
+status: backlog
 priority: medium
 tags:
   - docs
@@ -12,8 +12,9 @@ tags:
 related:
   - spike-re-explore-orchestration-as-a-shipbench-feature
   - document-shipbench-s-building-blocks-and-what-to-do-when-a-review-fails
+  - replace-the-building-blocks-page-with-a-how-to-guide
 created: '2026-12-30T19:20:11.974Z'
-updated: '2026-12-30T19:20:11.974Z'
+updated: '2026-12-30T22:07:19.718Z'
 ---
 
 **Who it's for:** ShipBench's users. This is public documentation.
@@ -28,7 +29,7 @@ The [Workflows](../../apps/site/src/content/docs/workflows.md) page defines a re
 
 ## Scope
 
-Pages: `workflows`, `building-blocks`, `concurrent-agents`, `recipe-review-gate`, `recipe-worktree-rules`, `recipe-gitignore-layout`, `recipe-several-boards`, and the block in `decision-trail`. `recipe-task-templates` describes a real feature and already works for a person, so it's a useful comparison.
+Pages: `workflows`, `concurrent-agents`, `recipe-review-gate`, `recipe-worktree-rules`, `recipe-gitignore-layout`, `recipe-several-boards`, and the block in `decision-trail`. `recipe-task-templates` describes a real feature and already works for a person, so it's a useful comparison. [Building Blocks is already replaced](replace-the-building-blocks-page-with-a-how-to-guide.md), and that task records the skill and steps used, to reuse here if the result is worth repeating.
 
 1. **Sort each recipe first,** and record the result in a Task Update:
    - a choice that depends on the project, such as a review column;
