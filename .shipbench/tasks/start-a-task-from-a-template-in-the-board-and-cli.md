@@ -1,6 +1,6 @@
 ---
 title: Start a task from a template in the Board and CLI
-status: todo
+status: done
 priority: medium
 tags:
   - board
@@ -11,7 +11,7 @@ tags:
 related:
   - spike-investigate-task-templates-in-the-shipbench-convention
 created: '2026-12-29T19:21:19.480Z'
-updated: '2026-12-29T20:08:19.489Z'
+updated: '2026-12-30T16:14:43.406Z'
 ---
 
 ## Goal
