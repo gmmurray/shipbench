@@ -454,7 +454,9 @@ function assertValidPriority(priority: string, config: ShipbenchConfig): void {
  * all-blank values collapse to `undefined` so the field is omitted on write
  * rather than serialized as an empty array.
  */
-export function normalizeDependsOn(value: string[] | undefined): string[] | undefined {
+export function normalizeDependsOn(
+  value: string[] | undefined,
+): string[] | undefined {
   if (!value) return undefined;
   const deduped = [...new Set(value.map(s => s.trim()).filter(Boolean))];
   return deduped.length > 0 ? deduped : undefined;

@@ -12,7 +12,7 @@ related:
   - >-
     spike-make-project-reasoning-and-implementation-reviewable-through-git-history
 created: '2026-12-16T16:32:43.122Z'
-updated: '2026-12-23T18:06:44.007Z'
+updated: '2026-12-29T19:57:49.558Z'
 ---
 
 ## Question
@@ -56,3 +56,23 @@ Two things for this spike:
 From a discussion about running several tasks at once: `done` has to mean merged when work happens on branches. If a reviewer marks a task `done` before its branch merges, `--available` treats it as a satisfied dependency and offers tasks whose code isn't on `main` yet. This doesn't show up when working one task at a time, because the commit follows straight away.
 
 So a reviewer who passes a task can't always finish it. In the loop being tried in [the parallel work spike](spike-use-the-main-checkout-as-the-only-board-for-parallel-local-work.md), a passing review stays in `review` and is assigned to whoever merges. An unattended version would need the merge itself to be what moves the task to `done`.
+
+### 2026-12-27T19:09:53.719Z
+Findings are in [the write-up](../../docs/audits/routine-work-without-a-human-gate-spike.md). A board can run this way today with no ShipBench feature. The owner tags a task `routine` when promoting it, and whoever finishes it may close it only if a short list of conditions holds. They can escalate a task, never exempt one.
+
+- With a strict meaning of routine, 4 of 25 past tasks would have qualified. Reviewing once per release could free more, which is a question for the Git history spike.
+- Gaps: a recipe to write after a trial, and possibly a filter that leaves flagged tasks out of `--available`. Everything else is the user's own setup.
+- The review gate in this board's AGENTS.md is unchanged. Whether to trial the rule here is the owner's decision.
+
+This was done from a branch with no access to the canonical checkout, so the task's status was not moved.
+
+### 2026-12-29T19:16:19.047Z
+The owner chose to trial the rule on this board. It is now in [Routine Tasks](../AGENTS.md#routine-tasks), with a matching exception in the worktree rules and the root AGENTS.md. This replaces the statement above that the gate is unchanged. The rule covers closing a task and leaves merge permission as it was. The docs recipe waits for what the trial shows.
+
+### 2026-12-29T19:57:49.558Z
+The owner agreed to close two gaps in the trial rule, which replaces the earlier note that merge permission stays as it was:
+
+- **Merging.** Whoever did a `routine` task, agents included, may merge it once its checks pass. Otherwise the owner was still a required step.
+- **Escalating from a branch.** The board can't show a flag until the branch merges, so the pull request title starts with `Needs review:` and the final message says why.
+
+Required checks on `main` are the owner's setting to change. The write-up says which check fits and what would break without an admin bypass. The root AGENTS.md also gained a rule, from a separate review: every feature has to work for a person, not only for agents.

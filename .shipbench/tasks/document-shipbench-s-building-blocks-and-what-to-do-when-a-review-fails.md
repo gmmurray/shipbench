@@ -1,6 +1,6 @@
 ---
 title: Document ShipBench's building blocks and what to do when a review fails
-status: todo
+status: done
 priority: medium
 tags:
   - docs
@@ -11,7 +11,7 @@ related:
   - spike-run-routine-work-from-todo-to-done-without-a-human-gate
   - copy-a-configurable-handoff-for-a-task-from-the-board-and-cli
 created: '2026-12-16T16:56:22.906Z'
-updated: '2026-12-16T22:53:10.750Z'
+updated: '2026-12-26T02:50:14.276Z'
 ---
 
 ## Goal
@@ -70,3 +70,13 @@ For this task, the "What order?" row should:
 - Give the reason in one line: the ranking reads only the task files, so it gives the same answer everywhere.
 
 If this comes up again as real friction, the fix to consider is an explicit way to sort `--available` by board position, chosen by the user, not a tiebreak mixed into the default ranking.
+
+### 2026-12-26T02:48:35.517Z
+Added the Building Blocks page and the "When review fails" section. Choices beyond the scope as written:
+
+- The table has a `priority` row, because `--available` ranks by it, and separate rows for `depends_on` and `related`.
+- `assignee` is described as a label you can filter by, not "nothing": `--assignee` works on list and search.
+- The page mentions handoff templates, since that task has shipped.
+- The recipe's main pasteable block covers sending work back. The optional `changes-requested` rules are a second block, so a project can paste one without the other.
+- The recipe says the send-back applies after a merge. A branch reviewed before merging is still `in-progress`, so its fixes stay on the branch.
+- The page is linked from the overview's reading list, not the quickstart.

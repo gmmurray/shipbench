@@ -3,7 +3,7 @@ title: Workflows
 description: Choose a ShipBench development workflow — solo trunk or concurrent agents in Git worktrees — and find the conventions to paste into your project's agent instructions.
 group: Workflows
 order: 0
-updated: 2026-11-23
+updated: 2026-12-25
 ---
 
 ShipBench stores task data and provides operations on it. It doesn't prescribe a development process. Your columns define the lifecycle, and your repository's instructions define who moves work between them.
@@ -24,6 +24,10 @@ That's enough for working alone. Add a column when it answers a question you act
 | [Concurrent agents with worktrees](/docs/concurrent-agents/) | Two or more agents working at once. One task gets one branch, one directory, and one agent. |
 
 Worktrees isolate work that happens at the same time. When you work one task at a time, you need neither a worktree nor a feature branch. The concurrent workflow is the solo one with isolation added, so you can switch the day you first run two agents at once.
+
+## Building blocks
+
+Columns are one of several pieces you can build a process from, along with flags, tags, dependencies, and Task Updates. [Building Blocks](/docs/building-blocks/) covers which question each one answers, what ShipBench guarantees, and what it leaves to you. Read it before you adapt a recipe or write your own rules.
 
 ## Recipes
 

@@ -2,7 +2,7 @@
 title: 'Recipe: Gitignore layout.json'
 description: Stop committing the board's manual ordering index to remove the most conflict-prone file in .shipbench/, and tell agents to read board order from the CLI instead.
 group: Workflows
-order: 5
+order: 6
 updated: 2026-09-26
 ---
 

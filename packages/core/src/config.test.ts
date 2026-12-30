@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig, validateConfig } from './config.js';
+import {
+  ConfigUpdateError,
+  loadConfig,
+  readConfigFile,
+  updateConfig,
+  validateConfig,
+} from './config.js';
 import { DEFAULT_CONFIG } from './defaults.js';
 import type {
   ConfigLoadWarning,
@@ -380,5 +386,189 @@ describe('validateConfig', () => {
     expect(validateConfig(config)).toContainEqual(
       expect.stringMatching(/mystery-column/i),
     );
+  });
+});
+
+/** An adapter over one in-memory config.json that records every write. */
+function configStore(configJson: string) {
+  const files = new Map([['.shipbench/config.json', configJson]]);
+  const writes: string[] = [];
+  const adapter: StorageAdapter = {
+    readFile: async path => {
+      const content = files.get(path);
+      if (content === undefined) throw new Error(`ENOENT: ${path}`);
+      return content;
+    },
+    readFileIfExists: async path => files.get(path) ?? null,
+    writeFile: async (path, content) => {
+      writes.push(path);
+      files.set(path, content);
+    },
+    deleteFile: async () => {},
+    listFiles: async () => [],
+    readFiles: async () => new Map(),
+    writeFiles: async () => {},
+  };
+  return {
+    adapter,
+    writes,
+    raw: () => files.get('.shipbench/config.json') ?? '',
+    json: () =>
+      JSON.parse(files.get('.shipbench/config.json') ?? '') as Record<
+        string,
+        unknown
+      >,
+    edit: (content: string) => files.set('.shipbench/config.json', content),
+  };
+}
+
+describe('readConfigFile', () => {
+  it('returns config.json as written, without defaults', async () => {
+    const store = configStore('{ "name": "demo" }');
+    expect(await readConfigFile(store.adapter)).toEqual({ name: 'demo' });
+  });
+
+  it('rejects a file that is not a JSON object', async () => {
+    const store = configStore('[]');
+    await expect(readConfigFile(store.adapter)).rejects.toThrow(/JSON object/);
+  });
+});
+
+describe('updateConfig', () => {
+  it('adds only the changed key to a partial config', async () => {
+    const store = configStore(JSON.stringify({ name: 'demo' }));
+    await updateConfig(store.adapter, {
+      handoff: { task: 'Take {{slug}}.' },
+    });
+    expect(store.json()).toEqual({
+      name: 'demo',
+      handoff: { task: 'Take {{slug}}.' },
+    });
+  });
+
+  it('keeps unknown keys, other blocks, and key order', async () => {
+    const store = configStore(
+      JSON.stringify({
+        name: 'demo',
+        mystery: { keep: true },
+        done_display: { max: 5, extra: 'kept' },
+        columns: [
+          { id: 'a', label: 'A' },
+          { id: 'b', label: 'B' },
+        ],
+        done_column: 'b',
+      }),
+    );
+    await updateConfig(store.adapter, { done_display: { max: 9 } });
+    const file = store.json();
+    expect(Object.keys(file)).toEqual([
+      'name',
+      'mystery',
+      'done_display',
+      'columns',
+      'done_column',
+    ]);
+    expect(file.mystery).toEqual({ keep: true });
+    expect(file.done_display).toEqual({ max: 9, extra: 'kept' });
+    expect(file.columns).toHaveLength(2);
+  });
+
+  it('keeps a hand edit made to another block after the caller read', async () => {
+    const store = configStore(JSON.stringify({ name: 'demo' }));
+    await readConfigFile(store.adapter);
+    store.edit(
+      JSON.stringify({
+        name: 'demo',
+        priority: { values: ['p1', 'p2'], default: 'p2' },
+      }),
+    );
+    await updateConfig(store.adapter, { name: 'renamed' });
+    expect(store.json()).toEqual({
+      name: 'renamed',
+      priority: { values: ['p1', 'p2'], default: 'p2' },
+    });
+  });
+
+  it('writes a value equal to its default as given', async () => {
+    const store = configStore(JSON.stringify({ name: 'demo' }));
+    await updateConfig(store.adapter, {
+      done_display: { max: DEFAULT_CONFIG.done_display.max },
+    });
+    expect(store.json().done_display).toEqual({
+      max: DEFAULT_CONFIG.done_display.max,
+    });
+  });
+
+  it('keeps the form a template already has in the file', async () => {
+    const store = configStore(
+      JSON.stringify({
+        name: 'demo',
+        handoff: { task: ['a', 'b'], next: 'x' },
+      }),
+    );
+    await updateConfig(store.adapter, {
+      handoff: { task: 'one\ntwo\nthree', next: 'y\nz' },
+    });
+    expect(store.json().handoff).toEqual({
+      task: ['one', 'two', 'three'],
+      next: 'y\nz',
+    });
+  });
+
+  it('stores a new template as lines only when it spans more than one', async () => {
+    const store = configStore(JSON.stringify({ name: 'demo' }));
+    await updateConfig(store.adapter, {
+      handoff: { task: 'first\nsecond', next: 'single' },
+    });
+    expect(store.json().handoff).toEqual({
+      task: ['first', 'second'],
+      next: 'single',
+    });
+  });
+
+  it('returns the resolved config and the file as written', async () => {
+    const store = configStore(JSON.stringify({ name: 'demo' }));
+    const result = await updateConfig(store.adapter, { name: 'renamed' });
+    expect(result.file).toEqual({ name: 'renamed' });
+    expect(result.config.name).toBe('renamed');
+    expect(result.config.columns).toEqual(DEFAULT_CONFIG.columns);
+  });
+
+  it('leaves the file untouched when nothing changes', async () => {
+    const raw = '{"name":"demo"}';
+    const store = configStore(raw);
+    await updateConfig(store.adapter, { name: 'demo' });
+    expect(store.writes).toEqual([]);
+    expect(store.raw()).toBe(raw);
+  });
+
+  it.each([
+    [{ columns: [] }, '"columns"'],
+    [{ priority: { default: 'low' } }, '"priority"'],
+    [{ default_column: 'todo' }, '"default_column"'],
+    [{ schema: { custom_fields: {} } }, '"schema"'],
+    [{ layout: {} }, '"layout"'],
+    [{ done_display: { other: 1 } }, '"done_display.other"'],
+    [{ handoff: { review: 'x' } }, '"handoff.review"'],
+  ])('rejects a change to a key tasks depend on: %j', async (changes, key) => {
+    const store = configStore(JSON.stringify({ name: 'demo' }));
+    const error = await updateConfig(store.adapter, changes as never).catch(
+      (caught: unknown) => caught,
+    );
+    expect(error).toBeInstanceOf(ConfigUpdateError);
+    expect((error as Error).message).toContain(key);
+    expect(store.writes).toEqual([]);
+  });
+
+  it.each([
+    [{ name: '  ' }, /name/],
+    [{ done_display: { max: 2.5 } }, /done_display\.max/],
+    [{ handoff: { task: 3 } }, /handoff\.task/],
+  ])('rejects an invalid value without writing: %j', async (changes, error) => {
+    const store = configStore(JSON.stringify({ name: 'demo' }));
+    await expect(updateConfig(store.adapter, changes as never)).rejects.toThrow(
+      error,
+    );
+    expect(store.writes).toEqual([]);
   });
 });

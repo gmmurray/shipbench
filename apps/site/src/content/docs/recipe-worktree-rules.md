@@ -2,7 +2,7 @@
 title: 'Recipe: Multi-Agent Worktree Rules'
 description: A pasteable AGENTS.md block that keeps task status truthful when agents work from Git worktrees, by routing every status change through the canonical checkout.
 group: Workflows
-order: 3
+order: 4
 updated: 2026-09-24
 ---
 

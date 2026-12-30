@@ -1227,13 +1227,23 @@ describe('Board', () => {
 
     const toolbarButtons = screen
       .getByRole('button', { name: 'Archive' })
-      .parentElement?.querySelectorAll(':scope > button');
+      .parentElement?.querySelectorAll(
+        ':scope > button, :scope > div > button',
+      );
     expect(
       Array.from(toolbarButtons ?? []).map(button => {
-        const label = button.textContent?.trim() ?? '';
+        const label =
+          button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '';
         return label.startsWith('Sync') ? 'Sync' : label;
       }),
-    ).toEqual(['Next handoff', 'Archive', 'Sync', 'New task']);
+    ).toEqual([
+      'Next handoff',
+      'Next handoff template',
+      'Archive',
+      'Settings',
+      'Sync',
+      'New task',
+    ]);
 
     await user.click(screen.getByText('Setup auth'));
 

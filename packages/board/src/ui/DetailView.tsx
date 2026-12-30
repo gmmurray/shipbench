@@ -58,6 +58,7 @@ export function DetailView({ slug }: { slug: string }) {
   const followTaskLink = useBoardStore(state => state.followTaskLink);
   const stepToTask = useBoardStore(state => state.stepToTask);
   const goBack = useBoardStore(state => state.goBack);
+  const openSettings = useBoardStore(state => state.openSettings);
   const backTask = useBoardStore(state => {
     const index = backTargetIndex(state);
     return index < 0
@@ -232,17 +233,28 @@ export function DetailView({ slug }: { slug: string }) {
                   onSelect={stepToTask}
                 />
               ) : null}
-              <button
-                className="ml-auto inline-flex h-8 items-center gap-2 rounded border border-sb-iron px-3 text-[13px] font-medium text-sb-silver transition-colors hover:border-sb-silver hover:text-sb-frosted focus-visible:border-sb-silver focus-visible:text-sb-frosted"
-                type="button"
-                title="Copy this project's handoff text for the task"
-                onClick={() =>
-                  void copyHandoff(renderTaskHandoff(config, task))
-                }
-              >
-                <RxCopy aria-hidden="true" className="h-3.5 w-3.5" />
-                Copy handoff
-              </button>
+              <div className="ml-auto inline-flex h-8">
+                <button
+                  className="inline-flex items-center gap-2 rounded-l border border-sb-iron px-3 text-[13px] font-medium text-sb-silver transition-colors hover:border-sb-silver hover:text-sb-frosted focus-visible:border-sb-silver focus-visible:text-sb-frosted"
+                  type="button"
+                  title="Copy this project's handoff text for the task"
+                  onClick={() =>
+                    void copyHandoff(renderTaskHandoff(config, task))
+                  }
+                >
+                  <RxCopy aria-hidden="true" className="h-3.5 w-3.5" />
+                  Copy handoff
+                </button>
+                <button
+                  aria-label="Task handoff template"
+                  className="-ml-px inline-flex items-center rounded-r border border-sb-iron px-2.5 text-sb-silver transition-colors hover:border-sb-silver hover:text-sb-frosted focus-visible:border-sb-silver focus-visible:text-sb-frosted"
+                  type="button"
+                  title="See or change the template this handoff copies"
+                  onClick={() => openSettings('task')}
+                >
+                  <RxPencil1 aria-hidden="true" className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
             {/* The editors are keyed by slug so no draft carries over to
                 another task. */}

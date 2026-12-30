@@ -3,7 +3,7 @@ title: ShipBench Overview
 description: Learn how the ShipBench project files, the ShipBench CLI, and the local board work together.
 group: Getting Started
 order: 1
-updated: 2026-09-27
+updated: 2026-12-25
 ---
 
 ShipBench keeps a project's tasks as Markdown files in the project's own repository. These are the pieces.
@@ -21,6 +21,7 @@ New to ShipBench? Read these in order:
 2. [Quickstart](/docs/quickstart/): install the CLI, set up a repository, create a task, and open the board.
 3. [Resuming a Project](/docs/resuming-a-project/): come back after a break, hand the next task to a fresh agent, and find out why an earlier decision was made.
 4. [Workflows](/docs/workflows/): pick a process, from working alone on `main` to running agents in parallel worktrees, and copy the conventions your agents need.
+5. [Building Blocks](/docs/building-blocks/): see what columns, flags, tags, and the other pieces are each for, so you can shape a process of your own.
 
 ## Reference
 

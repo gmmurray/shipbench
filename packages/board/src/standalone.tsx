@@ -9,7 +9,7 @@ import '@fontsource/intel-one-mono/400.css';
 import '@fontsource/intel-one-mono/500.css';
 import '@fontsource/intel-one-mono/600.css';
 import '@fontsource/intel-one-mono/700.css';
-import type { BoardAPI, TaskFrontmatter } from '@shipbench/core';
+import type { BoardAPI, ConfigChanges, TaskFrontmatter } from '@shipbench/core';
 import { historyNavigation } from './historyNavigation.js';
 import { createBoard } from './index.js';
 import { applyStoredBoardTheme } from './ui/BoardThemeToggle.js';
@@ -43,6 +43,9 @@ function jsonBody(value: unknown): RequestInit {
 
 const api: BoardAPI = {
   getConfig: () => request('/api/config'),
+  getConfigFile: () => request('/api/config/file'),
+  updateConfig: (changes: ConfigChanges) =>
+    request('/api/config', { method: 'PATCH', ...jsonBody({ changes }) }),
   listTasks: () => request('/api/tasks'),
   listArchivedTasks: () => request('/api/tasks/archived'),
   createTask: (title: string, fields?: Partial<TaskFrontmatter>) =>

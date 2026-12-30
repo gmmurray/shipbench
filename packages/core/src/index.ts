@@ -17,7 +17,14 @@ export type {
 } from './batch.js';
 export { createTasks, parseTaskBatch, TaskBatchError } from './batch.js';
 export type { ConfigResolution } from './config.js';
-export { loadConfig, resolveConfig, validateConfig } from './config.js';
+export {
+  ConfigUpdateError,
+  loadConfig,
+  readConfigFile,
+  resolveConfig,
+  updateConfig,
+  validateConfig,
+} from './config.js';
 // Config
 export { DEFAULT_CONFIG } from './defaults.js';
 // Dependencies
@@ -43,6 +50,9 @@ export {
 // Flag
 export type { TaskFlag } from './flag.js';
 export { isTaskFlagged, taskFlag } from './flag.js';
+// GitHub URLs
+export type { GithubRepositoryParts } from './github-url.js';
+export { parseGithubRemoteUrl } from './github-url.js';
 // Handoff
 export type {
   HandoffConfig,
@@ -63,9 +73,6 @@ export {
   taskHandoffValues,
   unknownHandoffPlaceholders,
 } from './handoff.js';
-// GitHub URLs
-export type { GithubRepositoryParts } from './github-url.js';
-export { parseGithubRemoteUrl } from './github-url.js';
 // Init
 export type {
   InitProjectOptions,
@@ -136,7 +143,10 @@ export type {
   BoardAPI,
   BoardLayout,
   ColumnDef,
+  ConfigChanges,
+  ConfigFile,
   ConfigLoadWarning,
+  ConfigUpdateResult,
   ConfigWarningCode,
   DoneDisplayConfig,
   LoadConfigOptions,

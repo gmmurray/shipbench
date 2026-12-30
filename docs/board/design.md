@@ -142,12 +142,14 @@ A single sticky row across the top of the Board. Breadcrumb on the left, toolbar
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│ {project-name} › Tasks            [search] [+ New] [Synced 2m]  │
+│ {project-name} › Tasks   [search] [Settings] [Synced 2m] [+ New]│
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+The toolbar's full order is search, Flagged, Next handoff, Archive (or the Read only badge), Settings, Sync, New task, and the theme toggle.
+
 - `{project-name}` is `config.name` — every project has one (required field in `ShipbenchConfig`). Clicking it has no effect (it's the root identity, not a navigation step).
-- "Tasks" is the only intermediate segment. When detail mode is open it's clickable and closes detail.
+- "Tasks" is the only intermediate segment. When detail mode, the archive view, or the settings view is open it's clickable and returns to the board.
 - No ShipBench-branded chrome inside the Board — host (the CLI's tab title, or an embedding page) carries the umbrella identity. Keeps the Board embed-friendly without theming conflicts.
 
 ### Board mode (default)
@@ -183,12 +185,27 @@ Clearing goes over the wire as `null`: `JSON.stringify` drops an `undefined` key
 The Board copies a project's handoff text (see [the spec](../spec.md), **`handoff`**) with the same renderer `shipbench task handoff` uses, imported from the pure `@shipbench/core/handoff` subpath. It reads the templates from `getConfig()`, so a host needs no extra method, and falls back to the defaults when a hand-built config has no `handoff` block.
 
 - **Detail.** "Copy handoff" sits at the end of the detail view's top row and renders the `task` template for the open task. It shows in read-only hosts too, since copying writes nothing.
-- **Header.** "Next handoff" renders the `next` template. Its `{{query}}` carries what narrows the board: the search query (which makes it a `task search` command) and the Flagged toggle (`--flagged`). It is hidden in detail mode and the archive view, so only one handoff control shows at a time.
+- **Header.** "Next handoff" renders the `next` template. Its `{{query}}` carries what narrows the board: the search query (which makes it a `task search` command) and the Flagged toggle (`--flagged`). It is hidden in detail mode, the archive view, and the settings view, so only one handoff control shows at a time.
+- **Template link.** Each copy control carries a pencil button joined to it that opens the settings view at its template, focused for editing. That is where "how do I change this text?" comes up.
 - **Feedback.** Both copy to the clipboard and confirm with a `success` toast, or an `error` toast when the clipboard refuses.
 
 Cards carry no handoff action. A card's face is for reading the board, and one more hover control there would crowd the drag handle and the open-on-click target. The detail view is one click away.
 
 The board's search also matches the slug, flag reason, and assignee that a card prints, which `task search` does not, so a query that only matched one of those returns fewer tasks from the CLI than the board showed.
+
+### Settings
+
+The settings view shows how the project is configured and edits the settings that can't break tasks. "Settings" in the header opens it, in read-only hosts too; it swaps into the canvas like the archive view, extends the breadcrumb with "Settings", and closes on Escape or the "Tasks" segment. Like the archive, it has no history entry of its own. Search, the Flagged toggle, and Next handoff hide while it is open.
+
+Every value is labeled with its config key and whether `config.json` sets it or it is a default. That needs the file as written, which `getConfig()` can't give, so it comes from the optional `BoardAPI.getConfigFile()`, re-read on every `refresh()`. A host without it gets the values with no source label. Because `refresh()` runs on the change feed, a hand edit to `config.json` shows up while the view is open.
+
+Three sections:
+
+- **Handoffs.** `handoff.task` and `handoff.next`, each edited as plain text in a textarea, with the variables its kind fills, a warning naming any placeholder it doesn't fill (`unknownHandoffPlaceholders`), and a live preview rendered by `@shipbench/core/handoff`. The `task` preview fills from the task open when settings opened, or the first task, or an example; the `next` preview uses the board's current search and Flagged filter. The preview is the same render "Copy handoff" and `shipbench task handoff` produce. "Use the default template" restores the default text and saves it as given.
+- **Project.** `name` and `done_display.max` as plain inputs.
+- **Board structure.** Columns (marking the new-task and done columns), `default_column`, `done_column`, priorities, custom fields, and `version`, read-only, with a line saying what changing them affects and that `config.json` is where to do it.
+
+Editable fields follow the metadata save model: they save on blur (Enter commits a one-line input, Escape drops the edit), and a refused write shows an `error` toast and puts the field back. A template whose value changes on disk while it holds unsaved text shows the same changed-on-disk notice as the title editor. Writes go through the optional `BoardAPI.updateConfig()`, whose result replaces both the config and the file the view reads. A host without it, or a `readOnly` host, gets every field as read-only text. Core decides what may change: see [the spec](../spec.md), **Who edits it**.
 
 ### Detail mode
 

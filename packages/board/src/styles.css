@@ -290,7 +290,7 @@
   @apply list-none;
 }
 
-.sb-markdown .task-list-item input[type='checkbox'] {
+.sb-markdown .task-list-item input[type="checkbox"] {
   @apply -ml-5 mr-1.5 h-3.5 w-3.5 align-[-0.15em] accent-sb-silver;
 }
 

@@ -1,5 +1,24 @@
 # shipbench
 
+## 0.13.0
+
+### Minor Changes
+
+- b96829e: `shipbench board` has a **Settings** view in its header. It shows every value in `.shipbench/config.json` and whether the file sets it or it's a default. You can edit the handoff templates there, with a live preview of the text they copy, along with the project `name` and `done_display.max`. The pencil button beside "Copy handoff" and "Next handoff" opens its template.
+  
+  An edit writes only that key to `config.json` and leaves the rest of the file as written. Review and commit it like any other change. Columns, priorities, and custom fields are shown but stay file-only, because task files name those values.
+- 0185f0a: `shipbench task list` groups tasks under a heading per column with a count, as a Markdown list that also reads well pasted into a chat. With no filters, the done column shows only its count; `--status done` lists it. `--available`, `--blocked`, and `--archived` print one list in their own order.
+  
+  **Breaking:** text output no longer has one `[status] title (slug)` line per task, and it leaves out slugs. Pass `--oneline` to get the previous format. `--json` is unchanged.
+- 2d35b9a: The `.shipbench/README.md` that `shipbench init` scaffolds now says that task files change often while work is underway, and that a dev server or build tool that reacts to those writes should exclude `.shipbench/`. It gives Tailwind CSS v4's `@source not` and Vite's `server.watch.ignored` as examples. If your page reloads every time a task changes, the [Quickstart](https://shipbench.dev/docs/quickstart/) has the snippets.
+  
+  Existing projects keep their current file. Merge the new template in as described in [Upgrading](https://shipbench.dev/docs/upgrading/).
+
+### Patch Changes
+
+- Updated dependencies [b96829e]
+  - @shipbench/board@0.13.0
+
 ## 0.12.0
 
 ### Minor Changes
