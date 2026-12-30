@@ -10,7 +10,7 @@ related:
   - spike-explore-a-local-workbench-across-shipbench-repositories
   - copy-a-configurable-handoff-for-a-task-from-the-board-and-cli
 created: '2026-12-30T17:09:00.243Z'
-updated: '2026-12-30T17:09:00.243Z'
+updated: '2026-12-30T21:09:17.572Z'
 ---
 
 ## Question
@@ -88,6 +88,7 @@ In throwaway repositories, with the published CLI (0.12.0, and 0.13.0 for the fi
 - Who has this problem besides the owner, and what do they do today?
 - Which ideas would help someone who writes, or works on branches alone, with no agents?
 - What is the smallest change that keeps the board true? Where does it fail: stale branches, squash merges, separate clones, conflicting copies?
+- Would an idea improve the way this repository already works with cloud agents? [A separate spike](spike-settle-how-cloud-agents-work-on-this-repository-s-board.md) settled that workflow, and its Task Update lists what ShipBench made hard. Treat it as one real user's setup to test ideas against, not as the requirement.
 - What belongs in ShipBench, what belongs in a tool built on it, and what is better left to tools that already exist?
 - Do the ideas depend on each other, or can each be judged alone?
 
