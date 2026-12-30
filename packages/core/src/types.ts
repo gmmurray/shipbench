@@ -1,4 +1,5 @@
 import type { HandoffConfig, HandoffTemplate } from './handoff.js';
+import type { TaskTemplate } from './template.js';
 
 // ── Storage Adapter ──────────────────────────────────────────────
 
@@ -272,7 +273,18 @@ export interface BoardAPI {
   getConfig(): Promise<ShipbenchConfig>;
   listTasks(): Promise<TaskReadResult>;
   listArchivedTasks(): Promise<TaskReadResult>;
-  createTask(title: string, fields?: Partial<TaskFrontmatter>): Promise<Task>;
+  createTask(
+    title: string,
+    fields?: Partial<TaskFrontmatter>,
+    body?: string,
+  ): Promise<Task>;
+  /**
+   * The project's task templates, unusable ones included. The Board asks each
+   * time its New task dialog opens. A host that omits this gets a dialog
+   * without a template choice; one that provides it must pass `createTask`'s
+   * `body` through.
+   */
+  listTemplates?(): Promise<TaskTemplate[]>;
   /**
    * Update a task's fields and/or body. When the update changes `status`, the
    * task moves columns, so implementations also maintain layout and return the

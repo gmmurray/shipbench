@@ -88,7 +88,7 @@ Store shape (sketch):
   refresh: () => Promise<void>,
   moveTask: (slug, toStatus) => Promise<void>,   // optimistic
   updateTask: (slug, fields, body?) => Promise<void>,  // optimistic
-  createTask: (title, fields?) => Promise<void>,  // optimistic
+  createTask: (title, fields?, { body?, openForEditing? }) => Promise<void>,  // optimistic
   deleteTask: (slug) => Promise<void>,            // optimistic
   selectTask: (slug | null) => void,   // a card, or the board; new trail
   followTaskLink: (slug) => void,      // pushes the open task
@@ -168,6 +168,15 @@ The toolbar's full order is search, Flagged, Next handoff, Archive (or the Read 
 Columns are rendered from `config.columns`. The Uncategorized column appears at the trailing edge **only when** at least one task has an unrecognized status — never empty.
 
 An Unreadable column appears at the **leading** edge only when a task file's frontmatter did not parse (`TaskReadResult.unreadable`). Such a file has no title, status, or position, so it renders as a read-only card, not a `Task`: the slug and path, the reason in `warning`, and the frontmatter verbatim in a `pre` — not through `Markdown`, which would hide the markup that broke the parse. It leads rather than trails because the file is otherwise absent from the board, and a column past the fold would leave it just as unseen. It is not a drop target. The archive view lists unreadable archived files the same way. Repair happens in the file; the next read turns the card back into a task.
+
+### New task dialog
+
+Title, status, and priority. When the host provides `BoardAPI.listTemplates` and the project has templates, a Template select appears above status, defaulting to None. The dialog asks for the list each time it opens, so a new file shows up without a reload or a file watcher.
+
+- **Picking a template** fills in status and priority. A value the user picked stays, and so does the column whose own add button opened the dialog. The template's assignee and tags are applied on create. The precedence is core's `withTemplateFields`, from the pure `@shipbench/core/template` subpath.
+- **After creating from a template**, the new task opens with its description in edit mode. That waits for the saved task, because the optimistic one has a temporary slug. It's skipped if the create fails, or if the user has opened something else or has unsaved text by then.
+- **Add another** keeps the dialog and the template, and opens nothing.
+- **A template that can't be used** is listed but disabled, with its path and the reason below the select.
 
 ### Flags
 

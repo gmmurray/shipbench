@@ -3,7 +3,7 @@ title: ShipBench CLI Reference
 description: Commands, flags, JSON payloads, and agent-oriented query patterns for the ShipBench CLI.
 group: Reference
 order: 1
-updated: 2026-12-19
+updated: 2026-12-29
 ---
 
 The ShipBench CLI reads and writes the nearest `.shipbench/` project at or above your current directory, or the one in the directory selected with the global `-C` option.
@@ -99,6 +99,7 @@ Creates a task, generates a collision-safe slug, and sets both timestamps.
 | `-t, --tags <tags>` | Comma-separated tags; may be repeated. |
 | `-d, --depends-on <slugs>` | Comma-separated dependency slugs; may be repeated. |
 | `--related <slugs>` | Comma-separated slugs of live or archived tasks this one relates to, without depending on them; may be repeated. |
+| `--template <name>` | Start from a [task template](/docs/convention-spec/#task-templates) in `.shipbench/templates/`. |
 | `--body <text>` | Description as Markdown text. |
 | `--body-file <path>` | Read the description from a UTF-8 file; `-` reads stdin. |
 
@@ -124,6 +125,18 @@ character in a quoted argument and in a pipe alike.
 shipbench task create "Build API" --body-file plan.md
 shipbench task create "Build API" --body "Cursor pagination, no offsets."
 ```
+
+`--template` fills in the description and any starting values the template sets.
+Every other flag wins over the template, so `--priority low` overrides its
+priority, and `--body` or `--body-file` replaces its description but keeps the
+rest:
+
+```bash
+shipbench task create "Export drops the last row" --template bug
+shipbench task create "Export drops the last row" --template bug --body-file report.md
+```
+
+An unknown name fails and lists the templates the project has.
 
 ### `shipbench task batch`
 
@@ -728,6 +741,22 @@ Dependents:
 
 The graph holds `depends_on` only. `related` points at work without ordering it, so it never appears here.
 
+### `shipbench task templates`
+
+```bash no-copy
+shipbench task templates [--json]
+```
+
+Lists the [task templates](/docs/convention-spec/#task-templates) in `.shipbench/templates/`, with the starting values each one sets. A template that can't be used is listed with the reason.
+
+```text no-copy
+bug  (priority: high; tags: bug)
+spike  [unusable]
+  error: Invalid priority "urgent". Valid: low, medium, high
+```
+
+`--json` prints `{ "templates": [...] }`. Each entry has `name`, `path`, `fields`, `body`, `usable`, and `problems`.
+
 ### `shipbench task handoff`
 
 ```bash no-copy
@@ -813,7 +842,7 @@ Deletes a live task. This is an irreversible filesystem operation; use Git to re
 shipbench validate [--archived] [--json]
 ```
 
-Checks the project's structure after hand edits, a merge, or a batch of agent changes. It reads `config.json`, `layout.json`, and every file in `tasks/`, reports each problem with the file it is in, and writes nothing. Repairs are separate commands.
+Checks the project's structure after hand edits, a merge, or a batch of agent changes. It reads `config.json`, `layout.json`, and every file in `tasks/` and `templates/`, reports each problem with the file it is in, and writes nothing. Repairs are separate commands.
 
 | Flag | Purpose |
 | --- | --- |
@@ -835,7 +864,7 @@ Text output groups problems under the file they are in. A `fix:` line follows an
   warning field-unknown: Unknown frontmatter field "estimate" (preserved).
 ```
 
-An **error** is invalid data that misplaces, hides, or permanently blocks a task. A **warning** is a file that reads correctly but probably holds something nobody meant. Each problem carries a stable `code`:
+An **error** is invalid data that misplaces, hides, or permanently blocks a task, or makes a template unusable. A **warning** is a file that reads correctly but probably holds something nobody meant. Each problem carries a stable `code`:
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
@@ -863,6 +892,9 @@ An **error** is invalid data that misplaces, hides, or permanently blocks a task
 | `field-unknown` | warning | A frontmatter field core does not own. It is preserved. |
 | `slug-reused-in-archive` | error | A slug names both a live and an archived file, so archiving either overwrites the other. |
 | `file-ignored` | warning | A file in `tasks/` that does not end in `.md`, so no read shows it. |
+| `template-unparseable` | error | A task template's frontmatter does not parse, so the template can't be used. |
+| `template-invalid` | error | A template sets an invalid value, or its text can't be a task description. |
+| `template-field-unknown` | warning | A template sets a field templates can't set. It is ignored. |
 
 Supported states are not reported: a partial `config.json`, a missing or gitignored `layout.json`, and stale slugs in `layout.json`, which the next layout write prunes. When `config.json` does not parse or fails validation, task files are not checked, because statuses and priorities are only valid relative to it; fix the config and run the command again.
 

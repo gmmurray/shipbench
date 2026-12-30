@@ -151,6 +151,23 @@ describe('initProject', () => {
     expect(prose).not.toContain('work has started');
   });
 
+  it('describes task templates without creating the folder', async () => {
+    const adapter = memoryAdapter();
+    await initProject(adapter, { name: 'Test Project', version: '0.0.0-test' });
+
+    expect(adapter.files.get('.shipbench/AGENTS.md')).toContain(
+      "take the task's structure from it, not from other tasks",
+    );
+    expect(adapter.files.get('.shipbench/README.md')).toContain(
+      'To start tasks from a template, add Markdown files to `templates/`.',
+    );
+    expect(
+      [...adapter.files.keys()].filter(path =>
+        path.startsWith('.shipbench/templates/'),
+      ),
+    ).toEqual([]);
+  });
+
   it('tells agents the getting-started welcome task is not work', async () => {
     const adapter = memoryAdapter();
     await initProject(adapter, { name: 'Test Project', version: '0.0.0-test' });

@@ -74,6 +74,8 @@ The spec for what lives inside a repo. This is the contract that all other compo
     build-api.md
     design-landing.md
     archive/         # Archived task files (see "Task archiving")
+  templates/         # Optional starting points for new tasks (see "Task templates")
+    bug.md
 ```
 
 #### config.json
@@ -212,6 +214,15 @@ Any task can be archived — done tasks are just the bulk case. Archiving moves 
 - **Dependents guard.** Archiving a task in `done_column` — or one no live task depends on — is silent. Archiving a non-done task with live dependents throws `ArchiveBlockedError` (listing the dependents) unless forced: `--force` in the CLI, a confirm dialog listing dependents in the Board. Consequently an archived `depends_on` entry counts as satisfied — it is either genuinely done or was force-archived deliberately.
 - **Ownership.** Archiving happens through the CLI and the writable Board (detail-view action with undo toast; archive view for browse/restore). A `readOnly` Board never archives. Nothing archives automatically; bulk archiving is always an explicit command.
 
+#### Task templates
+
+A project may keep task templates in `.shipbench/templates/`. A person picks one when creating a task and starts from a filled-in description instead of a blank one. Agents read the same files.
+
+- **The file.** `<name>.md`, where the file name is the template's name. The body becomes the description, copied as written, with no placeholders. Optional frontmatter sets starting values for `status`, `priority`, `assignee`, and `tags`.
+- **Precedence.** A value the caller gives wins over the template's, and the template's wins over the config default. The rule is `withTemplateFields` in the pure `@shipbench/core/template` subpath, so the Board and the CLI can't disagree.
+- **Strict on write, graceful on read.** `listTaskTemplates` returns every file, including one that can't be used, with its `problems`. Frontmatter that doesn't parse, an invalid value, or a body no task could hold (a `## Task Updates` heading, an open code fence) makes a template unusable. An unknown field is only a warning. `getTaskTemplate`, the read a create goes through, throws for an unknown or unusable template and names it. `validate` reports the same problems.
+- **Optional and unenforced.** `init` doesn't create the folder, and a project without it sees no change. Nothing checks that a task kept a template's sections or answered its prompts. Templates are edited as files; no client writes them.
+
 #### README.md & AGENTS.md
 
 Both are templated from the project's `name` and `config.json` during `shipbench init`. `README.md` is human-facing; `AGENTS.md` is machine-facing and structured for agent comprehension (directory structure, task format, valid statuses/priorities, slug rules, operations). Both can be edited freely after generation.
@@ -273,7 +284,7 @@ Batch methods are required on all adapters; their implementation can be trivial 
 - Enforce schema constraints (valid statuses, required fields, slug uniqueness, no empty titles, valid priorities).
 - **Slug generation** with Unicode normalization and collision handling.
 - **Layout management** — `reorderTask` writes both the task file (when status changes) and `layout.json`; `deleteTask` prunes the slug from every column. Modern layout writes leave `config.json` byte-identical, while the first legacy write removes only `config.layout`. Layout writes never retain an entry for `done_column`, whose order is derived from task timestamps.
-- Provide the programmatic API (`createTask`, `updateTask`, `moveTask`, `reorderTask`, `deleteTask`, `listTasks`, `loadConfig`, `validateConfig`, `readConfigFile`, `updateConfig`, `validateProject`, `initProject`) that all consumers build on.
+- Provide the programmatic API (`createTask`, `updateTask`, `moveTask`, `reorderTask`, `deleteTask`, `listTasks`, `listTaskTemplates`, `getTaskTemplate`, `loadConfig`, `validateConfig`, `readConfigFile`, `updateConfig`, `validateProject`, `initProject`) that all consumers build on.
 
 **Validation behavior:**
 
@@ -315,7 +326,11 @@ interface BoardAPI {
 
   getConfig(): Promise<ShipbenchConfig>;
   listTasks(): Promise<TaskReadResult>;
-  createTask(title: string, fields?: Partial<TaskFrontmatter>): Promise<Task>;
+  createTask(
+    title: string,
+    fields?: Partial<TaskFrontmatter>,
+    body?: string,
+  ): Promise<Task>;
   updateTask(
     slug: string,
     fields: Partial<TaskFrontmatter>,
@@ -338,6 +353,10 @@ interface BoardAPI {
   // Optional — implemented by the CLI's local server. Hosts without a
   // change feed omit it.
   onTasksChanged?(callback: () => void): () => void;
+
+  // Optional — the project's task templates. Without it, the new-task dialog
+  // has no template choice. A host that provides it must store createTask's body.
+  listTemplates?(): Promise<TaskTemplate[]>;
 
   // Optional — config.json as written, so the settings view can tell a value
   // the file sets from a default. Without it, values show with no source.
@@ -389,7 +408,7 @@ A terminal tool for scaffolding and managing ShipBench projects locally.
 **Commands:**
 
 - `shipbench init [-n, --name <name>]` — Creates `.shipbench/` with `config.json`, an empty `layout.json`, `README.md`, `AGENTS.md`, and a `welcome-to-shipbench.md` starter task when the project is absent. It leaves a valid existing project byte-for-byte unchanged, and names any scaffolded `README.md` or `AGENTS.md` whose stamp records a different version or no version, with a link to the upgrade procedure. Default `name` is the basename of the current directory. Fully standalone — no network.
-- `shipbench task create <title> [--status] [--assignee] [--priority] [--tags=a,b,c] [--depends-on=a,b] [--related=a,b] [--body <text> | --body-file <path>]` — Creates a new slug-based task file, with its description attached when a body is supplied.
+- `shipbench task create <title> [--status] [--assignee] [--priority] [--tags=a,b,c] [--depends-on=a,b] [--related=a,b] [--template <name>] [--body <text> | --body-file <path>]` — Creates a new slug-based task file, with its description attached when a body is supplied.
 - `shipbench task batch --file <path> [--dry-run]` — Creates several tasks from one Markdown file of frontmatter-and-description blocks through `createTasks`. Entries may carry a local `key` that `depends_on` and `related` in the same file resolve to the created slug; a key may not equal an existing slug. Every entry, reference, and new dependency cycle is validated before any write, so one problem rejects the file and every problem is reported.
 - `shipbench task edit <slug> [description] [metadata]` — Revises the description (`--body` / `--body-file`, replaced whole; empty clears it) and/or the validated metadata: `--title` (never renames the file), `--priority`, `--assignee` / `--clear-assignee`, `--tags` / `--add-tag` / `--remove-tag` / `--clear-tags`, `--depends-on` / `--add-depends-on` / `--remove-depends-on` / `--clear-depends-on`, `--related` / `--add-related` / `--remove-related` / `--clear-related`. Every change is one `updateTask` call, so core validation runs before any write and a rejected value leaves the task untouched. `created` and the Updates section stay untouched; `status` and placement stay with `task move`.
 - `shipbench task flag <slug> [reason]` / `shipbench task unflag <slug>` — Sets, rewords, or clears a task's flag through `updateTask`. A flag that already says the same thing, or an unflag on a task with no `flag` field, writes nothing.
@@ -398,8 +417,9 @@ A terminal tool for scaffolding and managing ShipBench projects locally.
 - `shipbench task search <query> [--status] [--assignee] [--priority] [--tag=a,b] [--flagged] [--available | --blocked] [--whole-word] [--archived | --all] [--limit <n>] [--json] [--include-body]` — Full-text search over the corpus defined under **Search** below. `--archived` searches the archive instead of live tasks, `--all` searches both. The metadata and availability flags share `task list`'s predicate and semantics.
 - `shipbench task graph [--archived] [--json]` — Prints the dependency graph of live tasks as forward and reverse adjacency, with unresolved slugs as `missing` nodes; `--archived` adds archived tasks as nodes.
 - `shipbench task graph <slug> [--blockers | --dependents] [--depth <n>] [--archived] [--json]` — Walks the dependency chain around one task through `queryTaskDependencies`: what it depends on, what depends on it, or both. Readiness uses `task list`'s rules, so an archived dependency is satisfied whether or not `--archived` walks into it. Each slug is expanded once per side, at its shallowest occurrence, and a node whose neighbors are not listed says why (`repeat`, `cycle`, or `depth`); `truncated` is true when `--depth` cut a branch. Direct dependents report whether finishing the task would make them available.
+- `shipbench task templates [--json]` — Lists the project's task templates with their starting values, and why any of them can't be used. `--json` adds each description.
 - `shipbench task handoff [slug] [--status] [--assignee] [--priority] [--tag] [--exclude-tag] [--flagged] [--json]` — Prints the project's handoff text. With a slug it renders the `task` template for that task. Without one it renders `next`, whose `{{query}}` takes the filter flags in `task list` syntax and is the plain `--available` command when none are passed; the flags are rejected alongside a slug. It writes nothing and composes with launching an agent: `claude "$(shipbench task handoff <slug>)"`. `--json` prints `{ kind, slug?, text }`.
-- `shipbench validate [--archived] [--json]` — Reports the project's structural problems through core's `validateProject`, and writes nothing. It reuses the read path's warnings, each with a stable `code`, and adds what one read cannot see: dependency cycles of any length, a slug used both live and in the archive, files in `tasks/` that no read picks up, unknown config keys, and handoff placeholders a template's kind does not fill. Each problem is an `error` (invalid data that misplaces, hides, or permanently blocks a task) or a `warning` (reads correctly but probably unintended, such as a preserved unknown field). Supported states — a partial config, an absent `layout.json`, stale layout slugs — are not reported. An invalid config stops the check before task files, since statuses and priorities are relative to it. `--archived` adds the archive. Exits `0` without errors, `1` with any, and `2` when it cannot run. It checks structure, not whether a task is finished or its reasoning sound.
+- `shipbench validate [--archived] [--json]` — Reports the project's structural problems through core's `validateProject`, and writes nothing. It reuses the read path's warnings, each with a stable `code`, and adds what one read cannot see: dependency cycles of any length, a slug used both live and in the archive, files in `tasks/` that no read picks up, unknown config keys, handoff placeholders a template's kind does not fill, and task templates that can't be used. Each problem is an `error` (invalid data that misplaces, hides, or permanently blocks a task, or makes a template unusable) or a `warning` (reads correctly but probably unintended, such as a preserved unknown field). Supported states — a partial config, an absent `layout.json`, stale layout slugs — are not reported. An invalid config stops the check before task files, since statuses and priorities are relative to it. `--archived` adds the archive. Exits `0` without errors, `1` with any, and `2` when it cannot run. It checks structure, not whether a task is finished or its reasoning sound.
 - `shipbench task delete <slug>` — Deletes a task file and prunes the slug from layout.
 - `shipbench task archive <slug> [--force]` — Moves a task to `tasks/archive/` byte-identical. Blocked (without `--force`) when live tasks depend on a non-done task.
 - `shipbench task archive --done [--keep=N]` — Bulk-archives done tasks, keeping the N most-recently-updated. `--keep` defaults to `done_display.max`.

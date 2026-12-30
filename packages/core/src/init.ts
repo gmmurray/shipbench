@@ -229,6 +229,7 @@ This directory contains the ShipBench project board for **${name}**. Everything 
 - \`layout.json\` — Machine-managed partial index of manual placements
 - \`tasks/\` — Individual task files as Markdown with YAML frontmatter
 - \`tasks/archive/\` — Archived task files, kept byte-for-byte for later restore
+- \`templates/\` — Optional. Starting points for new tasks. ShipBench doesn't create this folder; add it when you want one.
 - \`README.md\` — This file. Human-facing reference for the board configuration.
 - \`AGENTS.md\` — Machine-facing reference for autonomous agents
 
@@ -326,6 +327,8 @@ Read the narrowest thing that answers the question. Because each task has a slug
 
 Write a description with the task instead of after it: \`shipbench task create "Task title" --body-file description.md\`, and \`shipbench task edit <slug> --body-file revised.md\` to replace one. ShipBench reads the file as UTF-8 itself, so multi-line Markdown never passes through shell quoting or a shell's encoding.
 
+To start tasks from a template, add Markdown files to \`templates/\`. The file name is the template's name, the text becomes the new task's description, and optional frontmatter sets a starting \`status\`, \`priority\`, \`assignee\`, or \`tags\`. The board's new-task dialog offers them once there is at least one, and \`shipbench task create "Task title" --template <name>\` uses one from the CLI.
+
 Each task may end with a reserved \`## Task Updates\` section. Use it for time-anchored decisions, pivots, and external events that would lose meaning without their timestamp. Keep timeless facts in the description instead. Append with \`shipbench task comment <slug> "What changed and why."\`, edit text with \`shipbench task comment edit <slug> <index> "Corrected text."\`, or delete with \`shipbench task comment delete <slug> <index>\`. Indices are zero-based. Edits preserve the entry's timestamp; Git preserves earlier text and deleted entries.
 
 Both commands also take \`--body <text>\` and \`--body-file <path>\` in place of the positional text, and \`--body-file\` is the one to reach for when an update runs to several lines: ShipBench reads the file as UTF-8 itself, so the prose never passes through shell quoting or a shell's encoding.
@@ -349,6 +352,7 @@ This file describes how to interact with the ShipBench task board for **${name}*
     <slug>.md
     archive/            # Archived tasks — do not read unless asked
       <slug>.md
+  templates/           # Optional: starting points for new tasks, one Markdown file each
 \`\`\`
 
 ## Task File Format
@@ -408,6 +412,14 @@ Update text is prose. Markdown headings inside it are yours to use — only a co
 A description may not contain a \`## Task Updates\` heading of its own — the next read would file part of it as entries, so ShipBench rejects the write. It also may not leave a code fence open, which would swallow the marker below it and hide every entry. Put the heading in a code fence when a description means it literally.
 
 Do not hand-edit content below the \`## Task Updates\` marker when the CLI is available.
+
+## Writing a Task
+
+When a file in \`.shipbench/templates/\` fits the task you are creating, take the task's structure from it, not from other tasks you have read. \`shipbench task templates --json\` returns each template's description and starting values. Without the CLI, read the files.
+
+A template is a starting point, not a form. Write a finished task: replace the prompts with content, leave out sections that don't apply, and say when something is unknown instead of inventing content to fill a section. Pass your finished description with the template, so its starting values still apply: \`shipbench task create "Task title" --template=<name> --body-file=description.md\`.
+
+A project without that folder has no templates, and nothing here applies.
 
 ## Choosing What to Work On
 
@@ -511,6 +523,7 @@ Commands work from any subdirectory of the board: the CLI uses the nearest \`.sh
 - **Include descriptions in a list**: \`shipbench task list --json --include-body\`
 - **Create a task**: \`shipbench task create "Task title"\` (lands in \`default_column\`; \`--status=<column>\` picks another)
 - **Create a task with a description**: \`shipbench task create "Task title" --body-file=description.md\` (or \`--body "One-line description."\`)
+- **Create a task from a template**: \`shipbench task create "Task title" --template=<name>\` (\`shipbench task templates\` lists them; \`--body\` or \`--body-file\` replaces the template's description, and any other flag wins over its starting value)
 - **Rewrite a description**: \`shipbench task edit <slug> --body-file=description.md\` (replaces it whole; \`--body ""\` clears it)
 - **Revise task metadata**: \`shipbench task edit <slug> --priority=<value> --assignee=agent --add-tag=urgent --remove-tag=stale\` (also \`--title\`, \`--tags\`, \`--clear-tags\`, \`--clear-assignee\`, \`--depends-on\`, \`--add-depends-on\`, \`--remove-depends-on\`, \`--clear-depends-on\`, \`--related\`, \`--add-related\`, \`--remove-related\`, \`--clear-related\`). Every flag is applied in one validated write, so a rejected value leaves the task untouched. The related flags edit only this task's own list; removing a link the other task's file records is rejected with the task to edit instead. A title edit keeps the existing slug and filename. Status and board placement stay with \`task move\`.
 - **Create a dependent task**: \`shipbench task create "Task title" --depends-on=other-slug,another-slug\`

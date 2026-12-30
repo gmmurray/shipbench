@@ -20,6 +20,7 @@ import {
   editComment,
   listArchivedTasks,
   listTasks,
+  listTaskTemplates,
   loadConfig,
   readConfigFile,
   reorderTask,
@@ -328,6 +329,12 @@ export function createBoardRequestHandler(
       return;
     }
 
+    if (req.method === 'GET' && url.pathname === '/api/templates') {
+      const config = await loadServerConfig();
+      sendJson(res, 200, await listTaskTemplates(adapter, config));
+      return;
+    }
+
     if (req.method === 'GET' && url.pathname === '/api/tasks') {
       const config = await loadServerConfig();
       sendJson(res, 200, await listTasks(adapter, config));
@@ -348,6 +355,7 @@ export function createBoardRequestHandler(
         config,
         requireString(body.title, 'title'),
         optionalTaskFields(body.fields),
+        optionalBody(body.body),
       );
       sendJson(res, 200, task);
       return;

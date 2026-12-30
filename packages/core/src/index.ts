@@ -139,6 +139,14 @@ export {
   unreadableUpdatesWarning,
   updateTask,
 } from './tasks.js';
+// Templates
+export type {
+  TaskTemplate,
+  TaskTemplateFields,
+  TaskTemplateProblem,
+} from './template.js';
+export { withTemplateFields } from './template.js';
+export { getTaskTemplate, listTaskTemplates } from './templates.js';
 export type {
   BoardAPI,
   BoardLayout,

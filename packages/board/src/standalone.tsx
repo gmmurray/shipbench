@@ -48,11 +48,16 @@ const api: BoardAPI = {
     request('/api/config', { method: 'PATCH', ...jsonBody({ changes }) }),
   listTasks: () => request('/api/tasks'),
   listArchivedTasks: () => request('/api/tasks/archived'),
-  createTask: (title: string, fields?: Partial<TaskFrontmatter>) =>
+  createTask: (
+    title: string,
+    fields?: Partial<TaskFrontmatter>,
+    body?: string,
+  ) =>
     request('/api/tasks', {
       method: 'POST',
-      ...jsonBody({ title, fields }),
+      ...jsonBody({ title, fields, body }),
     }),
+  listTemplates: () => request('/api/templates'),
   updateTask: (slug: string, fields: Partial<TaskFrontmatter>, body?: string) =>
     request(`/api/tasks/${encodeURIComponent(slug)}`, {
       method: 'PATCH',

@@ -7,6 +7,8 @@ import { Chevron } from './Chevron.js';
 export interface SelectOption {
   value: string;
   label: string;
+  /** Shown in the list but not selectable. */
+  disabled?: boolean;
 }
 
 export interface SelectProps {
@@ -70,7 +72,11 @@ export function Select({
               <Item value={NONE_SENTINEL}>{emptyOption.label}</Item>
             ) : null}
             {options.map(option => (
-              <Item key={option.value} value={option.value}>
+              <Item
+                key={option.value}
+                value={option.value}
+                disabled={option.disabled}
+              >
                 {option.label}
               </Item>
             ))}
@@ -81,11 +87,20 @@ export function Select({
   );
 }
 
-function Item({ value, children }: { value: string; children: ReactNode }) {
+function Item({
+  value,
+  disabled,
+  children,
+}: {
+  value: string;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
   return (
     <RadixSelect.Item
-      className="relative flex h-8 cursor-default select-none items-center rounded px-2 pr-8 text-sb-silver outline-none transition-colors data-highlighted:bg-sb-surface2 data-highlighted:text-sb-frosted data-[state=checked]:text-sb-frosted"
+      className="relative flex h-8 cursor-default select-none items-center rounded px-2 pr-8 text-sb-silver outline-none transition-colors data-disabled:opacity-40 data-highlighted:bg-sb-surface2 data-highlighted:text-sb-frosted data-[state=checked]:text-sb-frosted"
       value={value}
+      disabled={disabled}
     >
       <RadixSelect.ItemText>{children}</RadixSelect.ItemText>
       <RadixSelect.ItemIndicator className="absolute right-2 inline-flex items-center">

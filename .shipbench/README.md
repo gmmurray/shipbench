@@ -10,6 +10,7 @@ This directory contains the ShipBench project board for **shipbench**. Everythin
 - `layout.json` — Machine-managed partial index of manual placements
 - `tasks/` — Individual task files as Markdown with YAML frontmatter
 - `tasks/archive/` — Archived task files, kept byte-for-byte for later restore
+- `templates/` — Optional. Starting points for new tasks. ShipBench doesn't create this folder; add it when you want one.
 - `README.md` — This file. Human-facing reference for the board configuration.
 - `AGENTS.md` — Machine-facing reference for autonomous agents
 
@@ -97,6 +98,8 @@ Every file in `tasks/` is a Markdown document with a YAML frontmatter block. See
 Read the narrowest thing that answers the question. Because each task has a slug, read one task when one task is enough. Use list, search, or archive reads only for broader questions.
 
 Write a description with the task instead of after it: `shipbench task create "Task title" --body-file description.md`, and `shipbench task edit <slug> --body-file revised.md` to replace one. ShipBench reads the file as UTF-8 itself, so multi-line Markdown never passes through shell quoting or a shell's encoding.
+
+To start tasks from a template, add Markdown files to `templates/`. The file name is the template's name, the text becomes the new task's description, and optional frontmatter sets a starting `status`, `priority`, `assignee`, or `tags`. The board's new-task dialog offers them once there is at least one, and `shipbench task create "Task title" --template <name>` uses one from the CLI.
 
 Each task may end with a reserved `## Task Updates` section. Use it for time-anchored decisions, pivots, and external events that would lose meaning without their timestamp. Keep timeless facts in the description instead. Append with `shipbench task comment <slug> "What changed and why."`, edit text with `shipbench task comment edit <slug> <index> "Corrected text."`, or delete with `shipbench task comment delete <slug> <index>`. Indices are zero-based. Edits preserve the entry's timestamp; Git preserves earlier text and deleted entries.
 

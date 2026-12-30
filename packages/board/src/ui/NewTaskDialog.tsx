@@ -1,4 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
+import type { TaskTemplate } from '@shipbench/core';
+import { withTemplateFields } from '@shipbench/core/template';
 import { type ReactNode, type SubmitEvent, useRef, useState } from 'react';
 import { RxCross2, RxPlus } from 'react-icons/rx';
 import { useBoardStore } from '../store/BoardStoreProvider.js';
@@ -14,12 +16,21 @@ export function NewTaskDialog({
 } = {}) {
   const config = useBoardStore(state => state.config);
   const createTask = useBoardStore(state => state.createTask);
+  const listTemplates = useBoardStore(state => state.listTemplates);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [status, setStatus] = useState('');
   const [priority, setPriority] = useState('');
+  const [templates, setTemplates] = useState<TaskTemplate[]>([]);
+  const [templatesError, setTemplatesError] = useState<string | null>(null);
+  const [templateName, setTemplateName] = useState('');
   const [addAnother, setAddAnother] = useState(false);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const templatesRequest = useRef(0);
+  const template = templates.find(
+    candidate => candidate.name === templateName && candidate.usable,
+  );
+  const unusableTemplates = templates.filter(candidate => !candidate.usable);
   const hasInitialStatus = Boolean(
     initialStatus &&
       config?.columns.some(column => column.id === initialStatus),
@@ -27,19 +38,42 @@ export function NewTaskDialog({
   const defaultStatus =
     hasInitialStatus && initialStatus
       ? initialStatus
-      : (config?.default_column ?? config?.columns.at(0)?.id ?? '');
+      : (template?.fields.status ??
+        config?.default_column ??
+        config?.columns.at(0)?.id ??
+        '');
+  // What the user picked wins, then the template, then the config default.
   const selectedStatus = status || defaultStatus;
+  const selectedPriority = priority || (template?.fields.priority ?? '');
+
+  const loadTemplates = async () => {
+    if (!listTemplates) return;
+    templatesRequest.current += 1;
+    const request = templatesRequest.current;
+    try {
+      const loaded = await listTemplates();
+      if (request !== templatesRequest.current) return;
+      setTemplates(loaded);
+      setTemplatesError(null);
+    } catch (error) {
+      if (request !== templatesRequest.current) return;
+      setTemplates([]);
+      setTemplatesError(error instanceof Error ? error.message : String(error));
+    }
+  };
 
   const reset = () => {
     setTitle('');
     setStatus('');
     setPriority('');
+    setTemplateName('');
     setAddAnother(false);
   };
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);
-    if (!next) reset();
+    if (next) void loadTemplates();
+    else reset();
   };
 
   const onSubmit = (event: SubmitEvent) => {
@@ -47,10 +81,18 @@ export function NewTaskDialog({
     const trimmed = title.trim();
     if (!trimmed) return;
 
-    void createTask(trimmed, {
+    const fields = {
       status: selectedStatus || undefined,
-      priority: priority || undefined,
-    });
+      priority: selectedPriority || undefined,
+    };
+    if (template) {
+      void createTask(trimmed, withTemplateFields(fields, template), {
+        body: template.body,
+        openForEditing: !addAnother,
+      });
+    } else {
+      void createTask(trimmed, fields);
+    }
 
     if (addAnother) {
       setTitle('');
@@ -123,6 +165,47 @@ export function NewTaskDialog({
               />
             </label>
 
+            {templates.length > 0 ? (
+              <div className="grid gap-1.5">
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-sb-silver">
+                  Template
+                </span>
+                <Select
+                  value={template?.name ?? ''}
+                  ariaLabel="Template"
+                  emptyOption={{ label: 'None' }}
+                  options={templates.map(candidate => ({
+                    value: candidate.name,
+                    label: candidate.usable
+                      ? candidate.name
+                      : `${candidate.name} (can't be used)`,
+                    disabled: !candidate.usable,
+                  }))}
+                  onValueChange={setTemplateName}
+                />
+                {unusableTemplates.map(candidate => (
+                  <p
+                    key={candidate.name}
+                    className="break-words font-mono text-[11px] leading-5 text-sb-warning"
+                  >
+                    {candidate.path}:{' '}
+                    {candidate.problems
+                      .filter(problem => problem.severity === 'error')
+                      .map(problem => problem.message)
+                      .join(' ')}
+                  </p>
+                ))}
+              </div>
+            ) : null}
+            {templatesError ? (
+              <p
+                className="font-mono text-[11px] leading-5 text-sb-warning"
+                role="alert"
+              >
+                Templates could not be loaded: {templatesError}
+              </p>
+            ) : null}
+
             <div className="grid gap-1.5">
               <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-sb-silver">
                 Status
@@ -153,7 +236,7 @@ export function NewTaskDialog({
                 Priority
               </span>
               <Select
-                value={priority}
+                value={selectedPriority}
                 ariaLabel="Priority"
                 placeholder={config?.priority.default ?? '—'}
                 options={

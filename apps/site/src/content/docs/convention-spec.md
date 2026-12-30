@@ -3,7 +3,7 @@ title: ShipBench Project Files
 description: The ShipBench project-system specification for task Markdown, dependencies, updates, ordering, and archives.
 group: Guides
 order: 1
-updated: 2026-12-19
+updated: 2026-12-29
 ---
 
 The ShipBench project system stores planning data in a small set of files inside each Git repository. These files stand on their own: the ShipBench CLI, the local board, and coding agents are all clients of the same project data. This page defines those files and the behavior required of clients that read or write them.
@@ -16,9 +16,11 @@ The ShipBench project system stores planning data in a small set of files inside
 ├── layout.json          # Machine-managed partial placement index
 ├── README.md            # Human-facing project-board reference
 ├── AGENTS.md            # Machine-facing agent instructions
-└── tasks/
-    ├── setup-auth.md    # One live task per Markdown file
-    └── archive/         # Archived tasks
+├── tasks/
+│   ├── setup-auth.md    # One live task per Markdown file
+│   └── archive/         # Archived tasks
+└── templates/           # Optional starting points for new tasks
+    └── bug.md
 ```
 
 Tasks live in `tasks/`. Archived tasks live in `tasks/archive/` and stay out of normal board reads and searches unless a command explicitly includes the archive.
@@ -194,6 +196,32 @@ shipbench task comment delete setup-github-oauth 0
 ```
 
 Editing preserves the entry's `###` timestamp; deleting removes the entry. Both actions update the task's `updated` field. Git keeps the earlier text or deleted entry for recovery.
+
+## Task templates
+
+A template is a Markdown file in `.shipbench/templates/` that new tasks can start from. The folder is optional and `shipbench init` doesn't create it.
+
+```markdown
+---
+priority: high
+tags: [bug]
+---
+
+## What happens
+
+Steps, the exact output, and the version.
+
+## Done when
+```
+
+- The file name without `.md` is the template's name.
+- The body becomes the new task's description, copied as written. There are no placeholders.
+- Frontmatter is optional. It can set a starting `status`, `priority`, `assignee`, and `tags`. Any other field is ignored, with a warning.
+- A value given when creating the task wins over the template's, and the template's wins over the project default.
+
+A template that can't be used is still listed, with the reason: its frontmatter doesn't parse, it names a status or priority the project doesn't have, or its text couldn't be a task description. Creating a task from it fails and writes nothing.
+
+A template only affects the task at the moment it's created. The task keeps no link to it, and nothing checks that sections were kept or filled in. See [Recipe: Task Templates](/docs/recipe-task-templates/) for examples to copy.
 
 ## Layout and ordering
 
