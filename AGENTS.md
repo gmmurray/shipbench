@@ -6,6 +6,46 @@ ShipBench is a Git-native project management system for solo developers. It is a
 
 **This repository holds ShipBench and its site.** There is no hosted client; see the non-goals in [docs/spec.md](docs/spec.md#non-goals).
 
+## Building ShipBench, and using it here
+
+This repository does two jobs. ShipBench is built here, and the work of building it is tracked on a ShipBench board. Before you plan, investigate, or change anything, know which one the work is for.
+
+| | Who it's for | Where it lives |
+| --- | --- | --- |
+| **The product** | Anyone who uses ShipBench, in any repository | `packages/`, `apps/`, [docs/spec.md](docs/spec.md), and the files `shipbench init` writes ([init.ts](packages/core/src/init.ts)) |
+| **This project** | People and agents working on ShipBench | This file, `.shipbench/`, CI, and the release setup |
+
+A task or spike that asks what ShipBench should do is about the product, unless it says otherwise.
+
+### This project is one user of the product
+
+- **Our board's rules are our choices.** The `backlog` and `review` columns, what a flag means here, and the worktree rules are this project's. `shipbench init` writes none of them. Don't call them ShipBench's rules, and don't assume a user has them.
+- **Friction here is evidence, not a requirement.** Before proposing a feature because of it, check that the feature would help in a repository that isn't like this one: a book, a project with no agents, different columns, no pull requests.
+- **Changing this file or `.shipbench/` changes how we work.** It never changes ShipBench.
+
+### What counts as a feature
+
+ShipBench is a file convention and the tools that read and write it. It isn't a collection of `AGENTS.md` snippets.
+
+A line in an `AGENTS.md` reaches only agents, and they may not follow it. Someone using the Board never sees it, and nothing checks that it happened. So adding instructions doesn't ship a feature, whether they go in this file, the board's, or the one `init` scaffolds.
+
+**The test: if every `AGENTS.md` were deleted, would the feature still be there?**
+
+Work out what the user needs first, then choose where the answer belongs:
+
+1. **The convention and core**, for data or a meaning that several tools have to agree on.
+2. **The CLI or the Board**, for something a user would otherwise have to remember, or could get wrong without noticing.
+3. **A documented workflow**, when existing features already cover the need and the right arrangement depends on the project. Write it for a person to follow. It can include a block to paste for agents, but it has to be useful without one, and it should say that nothing enforces it.
+4. **Nothing.** This is a valid answer.
+
+A workflow isn't a cheaper way to ship a feature. If its purpose is to steer people around something ShipBench gets wrong, the gap is in ShipBench. Say so, even if the fix has to wait.
+
+The scaffolded `AGENTS.md` describes features that exist. Update it along with a feature, never in place of one.
+
+### Answering a spike
+
+A spike about the product ends with an answer about the product: what users would get, which of the four places it belongs in, and why. New rules for this repository don't answer it, and don't close it. If the evidence comes only from this board, say that, and say what it leaves unknown.
+
 ## Naming and branding
 
 These rules cover every ShipBench surface: this repository, the site, and npm metadata. They're kept here, in public, so anyone writing copy or docs can find them.
@@ -139,7 +179,7 @@ Uses `@shipbench/core` with `FsAdapter` rooted at `process.cwd()`. Commands: `in
 
 ### Dogfooding ShipBench in this repo
 
-This repo uses its own `.shipbench/` directory as the live project board. The board contract — task selection, file rules, the review gate, archiving, worktree conventions — lives in [.shipbench/AGENTS.md](.shipbench/AGENTS.md). Read it before any board operation and follow it exactly as a normal project's agents would. The one rule worth repeating here: move finished work to `review`, never to `done`, unless the owner tagged the task `routine` and it meets the conditions in [Routine Tasks](.shipbench/AGENTS.md#routine-tasks).
+This repo uses its own `.shipbench/` directory as the live project board. The board contract — task selection, file rules, the review gate, archiving, worktree conventions — lives in [.shipbench/AGENTS.md](.shipbench/AGENTS.md). Read it before any board operation and follow it. It's how this project uses ShipBench, not how ShipBench works for everyone: see [Building ShipBench, and using it here](#building-shipbench-and-using-it-here). The one rule worth repeating here: move finished work to `review`, never to `done`.
 
 Two things are repo-specific because this repo is also where the `shipbench` CLI is built:
 
@@ -162,7 +202,9 @@ Two things are repo-specific because this repo is also where the `shipbench` CLI
 
 The same applies to any other file that changed without you: check it, leave it as it is, and mention it. If you changed a file by accident (a formatter run over a whole directory, say), say so and let the owner decide whether to discard it.
 
-`.shipbench/AGENTS.md` is deliberately kept close to what `shipbench init` scaffolds, customized only where this board's contract differs (backlog column, review gate, worktree rules). If work in this repo seems to require deviating from it, that is a signal — either the rule is build-specific and belongs in this file, or the shipped convention is missing something. Say so instead of silently deviating.
+`.shipbench/AGENTS.md` starts from what `shipbench init` scaffolds and stays close to it. These parts are this board's own: the `backlog` rule, what a flag means here, Finishing Work, and Working From a Git Worktree.
+
+If one of its rules gets in your way, say so instead of silently deviating. Our rules may need to change, or ShipBench may have a gap. Those are separate pieces of work. Don't fix a product gap with a rule here, or add a product feature to get around one of our rules.
 
 ## The `.shipbench/` convention
 
@@ -266,7 +308,7 @@ These are deliberate design decisions, not oversights:
 
 - **Tasks live in repos, not databases.** Every tool reads and writes tasks where they live, in the repository's files. Nothing keeps its own task storage. This is the core architectural invariant.
 - **The Board is adapter-driven.** It accepts a `BoardAPI` and renders. It does not make assumptions about where data comes from or how it's persisted.
-- **Every feature works for a person.** Someone using the board or the CLI has to be able to use it and benefit from it without an agent. Agents may use it too. Something only an agent can use, such as a skill or an instruction in `AGENTS.md`, doesn't answer a product need by itself.
+- **Every feature works for a person.** Someone using the board or the CLI has to be able to use it and benefit from it without an agent. Agents may use it too. Something only an agent can use, such as a skill or an instruction in `AGENTS.md`, doesn't answer a product need by itself. See [What counts as a feature](#what-counts-as-a-feature).
 - **Agents are supported through convention, not infrastructure.** The `.shipbench/` directory, `AGENTS.md`, and CLI commands are designed to be agent-friendly by default. There is no agent orchestration layer, no task claiming system, no agent-specific workflow logic. Platform-specific agent tooling (Claude Code skills, Cursor rules, etc.) lives in this repository as reference files users can copy — it is not bundled into projects.
 - **Solo developer scope.** The end user is an individual developer — no collaboration, no sharing, no permissions model.
 - **No hosted service.** ShipBench runs locally against the repository. There is no account, server, or hosted client.
