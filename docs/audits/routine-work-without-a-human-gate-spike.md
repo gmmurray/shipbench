@@ -10,6 +10,12 @@ with two clones, a `review` column, and parallel branches. Compared against this
 board's live done tasks and the CI history of `main`. Archived tasks were not
 read. No real unattended run was observed.
 
+> **Note, 2026-12-30:** the verdict below answers how to run this repository's
+> board, not what ShipBench should offer its users. The trial rule it led to was
+> removed before any task used it. The probe results in section 3 still stand.
+> The product question continues in
+> [a new spike](../../.shipbench/tasks/spike-decide-what-shipbench-offers-for-work-that-can-finish-without-a-review.md).
+
 ---
 
 ## Verdict
@@ -206,9 +212,8 @@ settings.
 
 ## 6. The block to try
 
-For a project's agent instructions. This board's own version, in
-[Routine Tasks](../../.shipbench/AGENTS.md#routine-tasks), names its checks. The
-block replaces "never move a task to `done`"
+For a project's agent instructions. This board had its own version, which named
+its checks, until the trial ended. The block replaces "never move a task to `done`"
 and leaves the rest of the review gate in place.
 
 ```text
