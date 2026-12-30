@@ -180,7 +180,7 @@ Uses `@shipbench/core` with `FsAdapter` rooted at `process.cwd()`. Commands: `in
 
 ### Dogfooding ShipBench in this repo
 
-This repo uses its own `.shipbench/` directory as the live project board. The board contract — task selection, file rules, the review gate, archiving, worktree conventions — lives in [.shipbench/AGENTS.md](.shipbench/AGENTS.md). Read it before any board operation and follow it. It's how this project uses ShipBench, not how ShipBench works for everyone: see [Building ShipBench, and using it here](#building-shipbench-and-using-it-here). The one rule worth repeating here: move finished work to `review`, never to `done`.
+This repo uses its own `.shipbench/` directory as the live project board. The board contract — task selection, file rules, the review gate, archiving, worktree conventions — lives in [.shipbench/AGENTS.md](.shipbench/AGENTS.md). Read it before any board operation and follow it. It's how this project uses ShipBench, not how ShipBench works for everyone: see [Building ShipBench, and using it here](#building-shipbench-and-using-it-here). The one rule worth repeating here: on `main`, move finished work to `review`, never to `done`. A cloud session works through a pull request instead, and [moves its own task on its branch](.shipbench/AGENTS.md#working-through-a-pull-request).
 
 Two things are repo-specific because this repo is also where the `shipbench` CLI is built:
 
@@ -192,18 +192,20 @@ Two things are repo-specific because this repo is also where the `shipbench` CLI
   node apps/cli/dist/index.js task move <slug> --to=in-progress
   ```
 
+  A fresh clone has no build. Run `pnpm install --frozen-lockfile` and `pnpm --filter shipbench build` first.
+
 - **Avoid `pnpm --filter shipbench exec shipbench ...`** for dogfood task operations. Both the workspace root and `apps/cli` are named `shipbench`, so that command can run in multiple package contexts and fail from `apps/cli`, where no `.shipbench/config.json` exists.
 
-**Expect board changes you didn't make.** This board is live while you work. The owner moves tasks in the Board UI, other agents claim and finish tasks, and your own `task move` rewrites `layout.json`. So `git status` will often show task files and `layout.json` that changed while you were working, including other tasks' files.
+**Expect board changes you didn't make.** In the owner's checkout, this board is live while you work. The owner moves tasks in the Board UI, other agents claim and finish tasks, and your own `task move` rewrites `layout.json`. So `git status` will often show task files and `layout.json` that changed while you were working, including other tasks' files.
 
 - **Look before you act.** Diff an unexpected change to see what it is (a status move, a new Update, a reordered column), so you know it isn't yours.
 - **Never undo it.** Don't `git checkout`, `git restore`, `git stash`, or re-edit a file to put it back the way it was. A change you didn't make is someone else's work, and reverting it quietly loses a decision the owner or another agent made.
-- **Leave it out of your work.** Stage only the files your task changed. `layout.json` is the exception when your own `task move` touched it; stage it with your task file. If it also holds someone else's change, such as a new task's entry, leave it unstaged and say so, because staging it would commit half of their change.
+- **Leave it out of your work.** Stage only the files your task changed. `layout.json` is the exception when your own `task move` touched it; stage it with your task file, unless you're on a pull request branch, where it stays out. If it also holds someone else's change, such as a new task's entry, leave it unstaged and say so, because staging it would commit half of their change.
 - **Report it.** When you hand back your work, name the files that changed outside your work and say you left them alone.
 
 The same applies to any other file that changed without you: check it, leave it as it is, and mention it. If you changed a file by accident (a formatter run over a whole directory, say), say so and let the owner decide whether to discard it.
 
-`.shipbench/AGENTS.md` starts from what `shipbench init` scaffolds and stays close to it. These parts are this board's own: the `backlog` rule, what a flag means here, Finishing Work, and Working From a Git Worktree.
+`.shipbench/AGENTS.md` starts from what `shipbench init` scaffolds and stays close to it. These parts are this board's own: the `backlog` rule, what a flag means here, Finishing Work, Working Through a Pull Request, and Working From a Git Worktree.
 
 If one of its rules gets in your way, say so instead of silently deviating. Our rules may need to change, or ShipBench may have a gap. Those are separate pieces of work. Don't fix a product gap with a rule here, or add a product feature to get around one of our rules.
 

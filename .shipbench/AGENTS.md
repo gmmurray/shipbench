@@ -177,17 +177,37 @@ Ordering is a human judgment call, so reorder only when the user explicitly asks
 
 ## Finishing Work
 
-When you finish work on a task, move it to `review` — never to `done`. The `done` column is reserved for the human owner to mark after verifying the work.
+Only the owner approves work, and `done` means approved. What you do with your task depends on how the work reaches `main`:
 
-A reviewer who requests changes moves the task back to `todo`, because the fix is new work for whoever picks it up next, and says what to change in a Task Update. Scope that a review adds goes into the description with `task edit`, not only into the Update.
+| How it lands | How the owner approves it | What you do |
+| --- | --- | --- |
+| Directly, in the owner's checkout | Reviews it, commits it, and moves the task to `done` | Move the task to `review`. Leave the work uncommitted unless asked to commit. |
+| From a worktree branch the owner merges locally | Merges it, then moves the task to `done` | Commit, say it's ready, and leave the status alone. See [Working From a Git Worktree](#working-from-a-git-worktree). |
+| Through a pull request, as all cloud work does | Merges the pull request | Move the task to `done` on your branch. See [Working Through a Pull Request](#working-through-a-pull-request). |
 
-If your work sits on a branch that has not merged, that move waits for the merge. Commit, report the work as ready, and leave the status alone — see [Working From a Git Worktree](#working-from-a-git-worktree) for why.
+When the task is in `review` on `main`, a reviewer who requests changes moves the task back to `todo`, because the fix is new work for whoever picks it up next, and says what to change in a Task Update. Scope that a review adds goes into the description with `task edit`, not only into the Update.
+
+## Working Through a Pull Request
+
+A cloud session has its own clone, so nothing it does to the board shows on `main` until its pull request merges. Until then, the open pull requests are the list of cloud work in progress.
+
+- **One agent per task.** Before starting a task, or handing one out, check that no open pull request covers it. From then on, only that branch changes the task's file.
+- **Open the pull request early.** Every cloud task gets one, without being asked again. Open it as a draft with your first push, name the task in it, and mark it ready when you finish.
+- **Move your own task to `done` when merging would finish it.** Do it on your branch, with a Task Update that says what you decided and checked. If work would still be left, keep the task in its column and say in the Update what remains.
+- **Leave `layout.json` out.** `task move` and `task create` change it, and it conflicts with other branches. Run `git restore .shipbench/layout.json` in your clone before you commit.
+- **Leave other tasks alone** unless the owner asked for the change. Adding new tasks is fine.
+- **Put questions at the top of the pull request description.** A flag on your branch isn't visible on the board. If another pull request has to merge first, say that there too.
+- **Make requested changes on the same branch.** The task doesn't move.
+
+If the pull request is closed without merging, the task on `main` never changed, so there is nothing to undo.
 
 ## Working From a Git Worktree
 
+These rules are for a local worktree whose branch the owner merges without a pull request.
+
 The board is branch-local: task status only means anything in the canonical checkout — the main working copy on `main`, where the live board runs. Your branch and the canonical checkout also write the same file for your task, so *when* each one writes matters as much as which writes what.
 
-- **Never change a task's `status` from the worktree.** Run `task move` from the canonical checkout's directory so the live board stays truthful. If you cannot reach the canonical checkout, say so instead of moving the task on your branch.
+- **Never change a task's `status` from the worktree.** Run `task move` from the canonical checkout's directory so the live board stays truthful.
 - **Do not move your own task while your branch is unmerged**, from either directory. A status write left in the canonical checkout makes `git merge` refuse to integrate your branch, because both sides changed `.shipbench/tasks/<slug>.md`. Your task was moved to `in-progress` and committed before your worktree existed; the next status write happens after your branch lands. Commit your work, report it as ready for review, and stop.
 - **You may write to your own task from the worktree**: append Task Updates, refine its description, and create follow-up tasks. Those changes ride your branch and merge in with the code.
 - **Read before you edit.** Your worktree's copy of a task may be stale. Load the current version from the canonical checkout (`task get` run there) before editing a description.
@@ -259,7 +279,7 @@ Use direct edits only when the CLI is unavailable.
 ## Important
 
 - Never invent status values not listed in `config.json`.
-- Move finished work to `review`; only the human owner moves tasks to `done`.
+- Never move a task to `done` on `main`; only the human owner does. On a pull request branch, moving your own task to `done` is how you submit it. See [Finishing Work](#finishing-work).
 - Never run the bulk archive form (`task archive --done`) unless explicitly asked — it moves many files at once.
 - Reorder tasks only when the user explicitly asks for it.
 - Always update the `updated` timestamp when modifying a task by hand. Every CLI mutation maintains it for you.

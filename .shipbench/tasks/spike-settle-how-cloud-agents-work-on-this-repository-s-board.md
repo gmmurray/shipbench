@@ -1,6 +1,6 @@
 ---
 title: 'Spike: settle how cloud agents work on this repository''s board'
-status: todo
+status: done
 priority: high
 tags:
   - spike
@@ -10,7 +10,7 @@ tags:
 related:
   - spike-re-explore-orchestration-as-a-shipbench-feature
 created: '2026-12-30T19:20:11.974Z'
-updated: '2026-12-30T19:20:11.974Z'
+updated: '2026-12-30T21:09:17.732Z'
 ---
 
 **Who it's for:** this project only. The answer is a set of rules for this repository, not a ShipBench feature or a published workflow.
@@ -70,3 +70,33 @@ This is a candidate to check and trim, not a decision:
 
 - A pull request with the rules, following them itself.
 - A Task Update with the choices made, the options turned down, and anything ShipBench made harder than it should be. That last part is evidence for [the orchestration spike](spike-re-explore-orchestration-as-a-shipbench-feature.md), which should be judged against how this repository really works, as one user among others.
+
+## Task Updates
+
+### 2026-12-30T21:09:17.653Z
+Settled. The rules are in `.shipbench/AGENTS.md`, under Finishing Work and Working Through a Pull Request. Merging the pull request that adds them is the owner's approval.
+
+**What the owner uses here:**
+
+- Away from the computer: cloud sessions, either one directly or a Claude project, where one session hands tasks to others. The owner approves by merging the pull request.
+- At the computer: one or more agents on `main` with unrelated tasks. The owner reviews, commits, and moves the task to `done`.
+- At the computer, when parallel tasks are too close to share `main`: worktrees.
+
+**Choices:**
+
+- **How the work lands decides the rule,** not which tool or agent did it.
+- **A pull request branch moves its own task to `done`.** The merge is the approval, so `done` still means approved. Going through `review` would ask the owner to approve the same work twice, from a computer they may not be at.
+- **The worktree rules stay,** because that setup is in use. They now say they are for branches merged locally.
+- **Every cloud task gets a pull request, opened early as a draft.** Nothing else shows that a cloud task is taken.
+- **A task stays in its column if work is left after the merge.** Otherwise a partly finished task would unblock others.
+
+**Turned down:** a commit on `main` to claim each task. It works as a lock, but adds commits that only move a card.
+
+**Checked** with the published CLI (0.13.0) in throwaway repositories: two branches, one merged and one squash-merged, each moved its own task to `done` and added a new task. The owner's checkout had an uncommitted move of another task. The pull was clean, `validate` found nothing, and the dependent task became available. A third branch was left unmerged, and its task on `main` was unchanged. In a fresh clone of this repository, the two setup commands took about 20 seconds and the CLI worked.
+
+**What ShipBench made harder,** for the orchestration spike. This comes from one repository:
+
+- The board on `main` can't show that a branch is working on a task, and `--available` still offers it.
+- Moving or creating a task changes `layout.json`, so each agent has to remember to leave it out.
+- A flag set on a branch is invisible where the owner looks for flags.
+- Nothing checks any of these rules. They depend on agents reading them.
