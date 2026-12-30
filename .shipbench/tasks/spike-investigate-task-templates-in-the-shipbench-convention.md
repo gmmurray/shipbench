@@ -1,6 +1,6 @@
 ---
 title: 'Spike: investigate task templates in the ShipBench convention'
-status: backlog
+status: done
 priority: medium
 tags:
   - spike
@@ -9,7 +9,7 @@ tags:
   - product
   - templates
 created: '2026-09-08T22:34:56.625Z'
-updated: '2026-12-29T19:21:19.779Z'
+updated: '2026-12-30T16:15:42.986Z'
 ---
 
 ## Question
